@@ -63,7 +63,7 @@ jobs:
                   p.evaluate('document.fonts.ready')
                   for i,name in [(0,'today'),(1,'sales'),(2,'inventory'),(8,'expansion'),(0,'dark')]:
                       p.locator(('aside' if width>1000 else '.bottom')+' a[href="#'+str(i)+'"]').click()
-                      p.wait_for_function('document.querySelector("a[aria-current=page]").hash===location.hash')
+                      p.locator(('aside' if width>1000 else '.bottom')+' a[aria-current="page"][href="#'+str(i)+'"]').wait_for(state="visible",timeout=6000)
                       if name=='dark':
                           p.locator('.theme:visible').click()
                       p.screenshot(path=str(out/f'{name}-{width}.png'))

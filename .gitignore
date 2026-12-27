@@ -65,8 +65,6 @@ Code_*.png
 connection.ipynb
 
 # Local development / test files
-dashboard/test_*.py
-dashboard/services/test_*.py
 # Generated datasets not required by dashboard
 03_Data_Generation/customers.csv
 03_Data_Generation/customer_feedback.csv
@@ -80,3 +78,9 @@ dashboard/services/test_*.py
 
 # Legacy local script
 python databasenova.py
+
+node_modules/
+web/dist/
+web/public/data.json
+!web/index.html
+.ruff_cache/

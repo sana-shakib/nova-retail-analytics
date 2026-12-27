@@ -33,12 +33,6 @@ load_css()
 # CONSTANTS
 # =========================================================
 
-DEFAULT_KPIS = {
-    "revenue": 523_631_691_264,
-    "transactions": 50_000,
-    "average_sale": 10_472_634,
-    "items": 150_147,
-}
 
 
 # =========================================================
@@ -63,7 +57,7 @@ def load_kpi_data():
     Load KPI data from the sales KPI Excel report.
 
     If the report is unavailable, the dashboard
-    falls back to the default project KPIs.
+    shows an unavailable state.
     """
 
     report_dir = Path(REPORT_DIR)
@@ -79,7 +73,9 @@ def load_kpi_data():
         if file_path.exists():
 
             try:
-                return pd.read_excel(file_path)
+                frame = pd.read_excel(file_path)
+                frame.attrs["updated"] = pd.Timestamp(file_path.stat().st_mtime, unit="s").strftime("%Y-%m-%d %H:%M UTC")
+                return frame
 
             except Exception:
                 return None
@@ -89,7 +85,7 @@ def load_kpi_data():
 
 def extract_kpis(df):
 
-    result = DEFAULT_KPIS.copy()
+    result = {}
 
     if df is None or df.empty:
         return result
@@ -344,7 +340,7 @@ render_html(
 
             <span class="status-dot"></span>
 
-            داده‌ها متصل هستند
+            {sales_kpi.attrs["updated"] if kpis else "داده در دسترس نیست"}
 
         </div>
 
@@ -457,7 +453,7 @@ with col1:
             </div>
 
             <div class="kpi-value">
-                {kpis["revenue"]:,.0f}
+                {format(kpis["revenue"], ",.0f") if "revenue" in kpis else "داده در دسترس نیست"}
             </div>
 
             <div class="kpi-unit">
@@ -488,7 +484,7 @@ with col2:
             </div>
 
             <div class="kpi-value">
-                {kpis["transactions"]:,.0f}
+                {format(kpis["transactions"], ",.0f") if "transactions" in kpis else "داده در دسترس نیست"}
             </div>
 
             <div class="kpi-unit">
@@ -519,7 +515,7 @@ with col3:
             </div>
 
             <div class="kpi-value">
-                {kpis["average_sale"]:,.0f}
+                {format(kpis["average_sale"], ",.0f") if "average_sale" in kpis else "داده در دسترس نیست"}
             </div>
 
             <div class="kpi-unit">
@@ -550,7 +546,7 @@ with col4:
             </div>
 
             <div class="kpi-value">
-                {kpis["items"]:,.0f}
+                {format(kpis["items"], ",.0f") if "items" in kpis else "داده در دسترس نیست"}
             </div>
 
             <div class="kpi-unit">

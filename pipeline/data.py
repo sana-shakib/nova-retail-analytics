@@ -1,7 +1,9 @@
 """Synthetic ledger. All money is in rials."""
 
-import random, math
-from datetime import date, timedelta as D
+import math
+import random
+from datetime import date
+from datetime import timedelta as D
 
 
 def generate(end: date, seed=42):

@@ -281,7 +281,7 @@ th {
   td:before {
     content: attr(data-label);
     color: var(--sub);
-    flex-shrink: 0;
+    max-width: 48%;
   }
 }
 @media (min-width: 760px) {

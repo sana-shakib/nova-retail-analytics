@@ -1,5 +1,6 @@
 import math
 from statistics import median
+
 import numpy as np
 from sklearn.ensemble import RandomForestRegressor
 
@@ -112,3 +113,12 @@ def forecast(values, h):
         best=best,
         checks=len(errors),
     )
+
+
+def segment(recency, frequency, monetary):
+    score = recency + frequency + monetary
+    if score >= 13:
+        return "ویژه"
+    if score >= 10:
+        return "وفادار"
+    return "تازه‌وارد" if recency >= 4 else "نیازمند پیگیری"

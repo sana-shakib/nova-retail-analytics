@@ -1,7 +1,9 @@
-import os, json, argparse
+import argparse
+import json
+import os
 from pathlib import Path
-from urllib.request import urlopen
 from urllib.parse import urlencode
+from urllib.request import urlopen
 
 
 def report(data):

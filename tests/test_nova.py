@@ -1,8 +1,10 @@
-from datetime import date
 from collections import Counter
+from datetime import date
+
 import pytest
+
 from pipeline.data import generate
-from pipeline.metrics import stock, sale, customer, basket, repeat, forecast
+from pipeline.metrics import basket, customer, forecast, repeat, sale, stock
 
 
 def test_ledger():
@@ -51,3 +53,12 @@ def test_forecast():
     f = forecast([10] * 1000, 30)
     assert f["low"] == f["high"] == f["value"] == 300
     assert f["errors"] == [0, 0, 0]
+
+
+def test_rfm():
+    from pipeline.metrics import segment
+
+    assert segment(5, 4, 4) == "ویژه"
+    assert segment(4, 3, 3) == "وفادار"
+    assert segment(4, 1, 1) == "تازه‌وارد"
+    assert segment(1, 1, 1) == "نیازمند پیگیری"

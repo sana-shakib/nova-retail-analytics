@@ -1,11 +1,14 @@
+import argparse
+import json
 import math
-import argparse, json
-from datetime import date, datetime, timezone, timedelta as D
+from datetime import UTC, date, datetime
 from itertools import permutations
 from pathlib import Path
+
 import pandas as pd
+
 from .data import generate
-from .metrics import sale, stock, customer, basket, repeat, forecast
+from .metrics import basket, customer, forecast, repeat, sale, segment, stock
 
 
 def build(end, seed=42):
@@ -28,7 +31,17 @@ def build(end, seed=42):
             ]
         )
     frame = pd.DataFrame(
-        rows, columns="branch age invoice customer product qty net profit".split()
+        rows,
+        columns=[
+            "branch",
+            "age",
+            "invoice",
+            "customer",
+            "product",
+            "qty",
+            "net",
+            "profit",
+        ],
     )
     result = {}
     for b in data["branches"]:
@@ -113,12 +126,8 @@ def build(end, seed=42):
                 for x, score in zip(clients, scores):
                     x[key + "Score"] = math.ceil(score * 5)
             for x in clients:
-                x["segment"] = (
-                    "وفادار"
-                    if min(x["lastScore"], x["countScore"], x["amountScore"]) >= 3
-                    else "تازه‌وارد"
-                    if x["count"] == 1
-                    else "عادی"
+                x["segment"] = segment(
+                    x["lastScore"], x["countScore"], x["amountScore"]
                 )
             sets = {i: set(g.invoice) for i, g in cur.groupby("product")}
             pairs = [
@@ -180,7 +189,7 @@ def build(end, seed=42):
                     )
                 )
         r["actions"] = sorted(actions, key=lambda x: (x["due"], x["kind"]))[:7]
-    return dict(end=end, generated=datetime.now(timezone.utc).isoformat(), views=result)
+    return dict(end=end, generated=datetime.now(UTC).isoformat(), views=result)
 
 
 if __name__ == "__main__":

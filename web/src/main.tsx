@@ -559,7 +559,7 @@ function Report({ v, page, data }: { v: View; page: number; data: Data }) {
             [
               "پوشش",
               "موجودی تقسیم بر میانگین فروش روزانه ماه اخیر",
-              n(ps[0].days ?? 0) + " روز",
+              ps[0].days === null ? empty : n(ps[0].days) + " روز",
             ],
             [
               "نقطه سفارش",

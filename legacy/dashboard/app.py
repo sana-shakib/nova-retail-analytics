@@ -317,7 +317,7 @@ render_mobile_navigation()
 # =========================================================
 
 render_html(
-    """
+    f"""
     <div class="page-header">
 
         <div>

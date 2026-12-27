@@ -65,7 +65,7 @@ def generate(end: date, seed=42):
             i = p["id"]
             for k, (arrival, expiry, stock) in enumerate(
                 [
-                    (-1100, -91, 0),
+                    (-1100, -90, 0),
                     (
                         -90,
                         8 if i in (0, 3) else 150,

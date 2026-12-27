@@ -1,0 +1,41 @@
+name: NOVA handover
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "pipeline/**"
+      - ".github/workflows/handover.yml"
+      - "tests/test_handover.py"
+  push:
+    branches: [main]
+    paths:
+      - "pipeline/**"
+      - ".github/workflows/handover.yml"
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - run: pip install -r pipeline/requirements.txt
+      - run: pytest -q
+      - run: python -m pipeline.build
+      - run: npm ci && npm test && npm run build
+        working-directory: web
+      - run: python -m pipeline.handover
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: NOVA-complete
+          path: delivery/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30

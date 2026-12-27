@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from .catalog import POLICY
 from .data import generate
 from .metrics import basket, customer, forecast, repeat, sale, segment, stock
 
@@ -53,6 +54,12 @@ def build(end, seed=42):
             .reindex(range((end - b["opened"]).days, -1, -1), fill_value=0)
             .tolist()
         )
+        profit_daily = (
+            f.groupby("age")
+            .profit.sum()
+            .reindex(range(179, -1, -1), fill_value=0)
+            .tolist()
+        )
         exposed = {
             x["customer"] for x in data["campaign_exposures"] if x["campaign"] == j
         }
@@ -97,6 +104,10 @@ def build(end, seed=42):
                     dict(
                         **s,
                         name=p["name"],
+                        category=p["category"],
+                        brand=p["brand"],
+                        code=p["code"],
+                        profit=int(sub[sub.age < h].profit.sum()),
                         expiry=min(d for d, q in lots),
                         cost=p["cost"],
                         lead=lead,
@@ -130,6 +141,7 @@ def build(end, seed=42):
                     x["lastScore"], x["countScore"], x["amountScore"]
                 )
             sets = {i: set(g.invoice) for i, g in cur.groupby("product")}
+            invoice_count = cur.invoice.nunique()
             pairs = [
                 dict(
                     names=products[a]["name"] + " ← " + products[z]["name"],
@@ -137,7 +149,7 @@ def build(end, seed=42):
                         len(sets[a]),
                         len(sets[z]),
                         len(sets[a] & sets[z]),
-                        cur.invoice.nunique(),
+                        invoice_count,
                     ),
                 )
                 for a, z in permutations(sets, 2)
@@ -145,10 +157,15 @@ def build(end, seed=42):
             ]
             result[f"{j}-{h}"] = dict(
                 branch=b["name"],
+                store=j,
                 period=h,
                 net=int(cur.net.sum()),
                 previous=int(prev.net.sum()),
                 profit=int(cur.profit.sum()),
+                previousProfit=sum(profit_daily[-2 * h : -h]),
+                profitTrend=profit_daily[-h:],
+                previousProfitTrend=profit_daily[-2 * h : -h],
+                previousTrend=daily[-2 * h : -h],
                 trend=daily[-h:],
                 products=products,
                 clients=clients,
@@ -188,8 +205,19 @@ def build(end, seed=42):
                         qty=p["buy"],
                     )
                 )
-        r["actions"] = sorted(actions, key=lambda x: (x["due"], x["kind"]))[:7]
-    return dict(end=end, generated=datetime.now(UTC).isoformat(), views=result)
+        # Reserve a slot for each kind before filling by urgency.
+        actions.sort(key=lambda x: (x["due"], -x["amount"]))
+        chosen = actions[:7]
+        if (
+            chosen
+            and any(x["kind"] != chosen[0]["kind"] for x in actions)
+            and all(x["kind"] == chosen[0]["kind"] for x in chosen)
+        ):
+            chosen[-1] = next(x for x in actions if x["kind"] != chosen[0]["kind"])
+        r["actions"] = chosen
+    return dict(
+        end=end, generated=datetime.now(UTC).isoformat(), views=result, policy=POLICY
+    )
 
 
 if __name__ == "__main__":

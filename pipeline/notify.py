@@ -10,9 +10,20 @@ def report(data):
     views = [v for v in data["views"].values() if v["period"] == 30]
     events = []
     actions = []
-    for i, v in enumerate(views):
-        kind = "انقضا" if i == 1 else "کمبود"
-        a = next((x for x in v["actions"] if x["kind"] == kind), v["actions"][0])
+    # Include all branches in the candidate pool and report up to three
+    # priorities across stores, reserving one spot for a near expiry.
+    options = [(v, a) for v in views for a in v["actions"]]
+    selected = []
+    for kind in ("کمبود", "انقضا", "کمبود"):
+        pool = [
+            (v, a)
+            for v, a in options
+            if a["kind"] == kind and v["branch"] not in selected
+        ]
+        if not pool:
+            continue
+        v, a = min(pool, key=lambda pair: (pair[1]["due"], -pair[1]["amount"]))
+        selected.append(v["branch"])
         events.append(
             f"{v['branch']} · {a['kind']} {a['name']} · {a['amount'] / 10:,.0f} تومان "
             + ("بهای در خطر" if a["kind"] == "انقضا" else "سود در خطر")

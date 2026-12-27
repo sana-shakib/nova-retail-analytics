@@ -1,0 +1,136 @@
+name: NOVA public downloads
+on:
+  push:
+    branches: [nova-downloads-v1]
+    paths: ['.github/workflows/nova-downloads.yml']
+permissions: {}
+env:
+  TAG: nova-portfolio-v1
+  REV: 6bcd74bc5464d7d02365a97546fc608c5aa36986
+  REPO: sana-shakib/nova-retail-analytics
+jobs:
+  prepare:
+    if: github.repository == 'sana-shakib/nova-retail-analytics'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      bundle: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - name: Fetch the verified project snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/actions/artifacts/17997269485/zip" > project.zip
+          echo "4115cbce7b71193c785ec7e7d22b3c38aca4927350a711be52997f6dbc34554f  project.zip" | sha256sum -c
+          mkdir assets
+          unzip -q project.zip -d NOVA-complete
+          (cd NOVA-complete && sha256sum -c SHA256SUMS.txt --quiet)
+          gh api "repos/$REPO/zipball/e1150533564cce58d3ed2df87d481b767bd02d64" > NOVA-complete/05_source-before-upgrade.zip
+          unzip -tq NOVA-complete/05_source-before-upgrade.zip
+      - name: Render offline report and desktop and mobile previews
+        run: |
+          set -euo pipefail
+          python -m pip install -q playwright==1.55.0
+          python - <<'PY'
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          import shutil,sqlite3
+          base=Path('NOVA-complete')
+          out=base/'06_previews'
+          out.mkdir()
+          for f in base.glob('0*/*.sqlite'):
+              db=sqlite3.connect(f)
+              assert db.execute('pragma integrity_check').fetchall()==[('ok',)]
+              assert not db.execute('pragma foreign_key_check').fetchall()
+              db.close()
+              shutil.copyfile(f,'assets/'+f.name)
+          assert len(list(Path('assets').glob('*.sqlite')))==3
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch(executable_path=shutil.which("google-chrome") or "/usr/bin/google-chrome")
+              p=browser.new_page(offline=True)
+              p.set_content((base/'START.html').read_text())
+              p.emulate_media(media="print")
+              p.evaluate("document.fonts.ready")
+              p.pdf(path=str(base/'NOVA-report.pdf'),print_background=True,prefer_css_page_size=True)
+              for width in [1440,390]:
+                  p=browser.new_page(offline=True,viewport={"width":width,"height":960})
+                  p.goto((base/'NOVA.html').resolve().as_uri())
+                  p.wait_for_selector('article',timeout=8000)
+                  assert p.locator('.ranks button').count()==5
+                  p.evaluate('document.fonts.ready')
+                  for i,name in [(0,'today'),(1,'sales'),(2,'inventory'),(8,'expansion'),(0,'dark')]:
+                      p.locator(('aside' if width>1000 else '.bottom')+' a[href="#'+str(i)+'"]').click()
+                      p.wait_for_function('document.querySelector("a[aria-current=page]").hash===location.hash')
+                      if name=='dark':
+                          p.locator('.theme:visible').click()
+                      p.screenshot(path=str(out/f'{name}-{width}.png'))
+              browser.close()
+          PY
+      - name: Assemble individual files and complete archive
+        run: |
+          set -euo pipefail
+          cp NOVA-complete/{NOVA.html,NOVA-report.pdf,START.html,NOVA.svg,dictionary.csv,05_source-before-upgrade.zip} assets/
+          cp NOVA-complete/06_previews/today-1440.png assets/NOVA-preview.png
+          (cd NOVA-complete && zip -q -r ../assets/NOVA-code.zip 04_source && zip -q -r ../assets/NOVA-preview.zip 06_previews)
+          (cd NOVA-complete/02_clean && zip -q -r ../../assets/NOVA-clean-csv.zip csv)
+          (cd NOVA-complete && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+          zip -q -r assets/NOVA-complete.zip NOVA-complete
+          for f in assets/*.zip; do unzip -tq "$f"; done
+          (cd assets && sha256sum * > ../checksums.txt)
+          cp checksums.txt assets/
+          ls -lh assets
+      - id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: verified-downloads
+          path: assets/
+          if-no-files-found: error
+          retention-days: 3
+  publish:
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Publish project downloads to the verified NOVA revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ needs.prepare.outputs.bundle }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/actions/artifacts/$BUNDLE/zip" > publish.zip
+          unzip -q publish.zip -d assets
+          (cd assets && sha256sum -c checksums.txt)
+          cat > notes.md <<'END'
+          ## دانلود پروژه نوا
+          تمام اعداد و تراکنش‌ها نمایشی هستند. از قسمت **Assets** پایین همین صفحه فایل مورد نظر را انتخاب کنید.
+
+          - **[دانلود کامل پروژه](https://github.com/sana-shakib/nova-retail-analytics/releases/download/nova-portfolio-v1/NOVA-complete.zip)** شامل کد، پایگاه‌ها، گزارش، داشبورد و تصاویر
+          - **[گزارش فارسی PDF](https://github.com/sana-shakib/nova-retail-analytics/releases/download/nova-portfolio-v1/NOVA-report.pdf)** برای ارائه
+          - **[نسخه آفلاین](https://github.com/sana-shakib/nova-retail-analytics/releases/download/nova-portfolio-v1/NOVA.html)** را پس از دانلود در مرورگر باز کنید.
+          - [مشاهده داشبورد آنلاین](https://sana-shakib.github.io/nova-retail-analytics/)
+
+          پایگاه 01_raw از فایل‌های اولیه ساخته شده است. پایگاه 02_clean تاریخچه پاک‌سازی‌شده و موارد نیازمند بررسی را نگه می‌دارد. پایگاه 03_demo تراکنش‌های ساختگی مستقلی برای نمایش قابلیت‌های داشبورد دارد. فایل‌های SQLite مستقیماً قابل دریافت هستند.
+          END
+          gh release create "$TAG" --repo "$REPO" --target "$REV" --title "NOVA | فایل‌های پروژه و گزارش فارسی" --notes-file notes.md assets/*
+  check:
+    runs-on: ubuntu-latest
+    needs: publish
+    permissions: {}
+    steps:
+      - name: Verify downloads without credentials
+        run: |
+          set -euo pipefail
+          link="https://github.com/$REPO/releases/download/$TAG"
+          curl -fsSL --retry 4 --retry-all-errors --retry-delay 4 "https://github.com/$REPO/releases/tag/$TAG" -o release.html
+          curl -fsSL --retry 4 --retry-all-errors --retry-delay 4 "$link/checksums.txt" -o checksums.txt
+          while read -r sha file; do
+            curl -fsSL --retry 4 --retry-all-errors --retry-delay 3 "$link/$file" -o "$file"
+          done < checksums.txt
+          sha256sum -c checksums.txt
+          unzip -tq NOVA-complete.zip
+          unzip -tq NOVA-code.zip

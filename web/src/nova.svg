@@ -1,0 +1,16 @@
+<svg viewBox="0 0 174 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NOVA">
+  <defs>
+    <linearGradient id="blue" x1="0" x2="1" y1="1" y2="0">
+      <stop stop-color="#1135d5"/><stop offset="1" stop-color="#427dff"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="46" height="46" rx="14" fill="url(#blue)"/>
+  <path d="M8 35 15 14Q16 11 19 11H22L29 25L33 13H40L33 34Q32 37 29 37H26L19 23L15 35Z" fill="white"/>
+  <path d="M34 4Q35 11 42 12Q35 13 34 20Q33 13 26 12Q33 11 34 4Z" fill="#c2ff42" stroke="#396aff" stroke-width="1.2"/>
+  <g fill="#102046" fill-rule="evenodd">
+    <path d="M60 37V11H66L78 26V11H85V37H79L67 22V37Z"/>
+    <path d="M102 10.5A13.5 13.5 0 1 0 102 37.5A13.5 13.5 0 1 0 102 10.5ZM102 17A6.6 7 0 1 1 102 31A6.6 7 0 1 1 102 17Z"/>
+    <path d="M116 11H124L130.5 28 137 11H145L134 37H127Z"/>
+    <path d="M142 37 153 11H161L172 37H164L162.2 32H151.8L150 37ZM154 26H160L157 18Z"/>
+  </g>
+</svg>

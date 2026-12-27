@@ -5,51 +5,28 @@ import random
 from datetime import date
 from datetime import timedelta as D
 
+from .catalog import POLICY, catalogue, stores
+
 
 def generate(end: date, seed=42):
     r = random.Random(seed)
-    branches = [
-        dict(id=i, name=n, city=c, opened=end - D(1100 - i * 45))
-        for i, (n, c) in enumerate(
-            [("ونک", "تهران"), ("چهارباغ", "اصفهان"), ("معالی‌آباد", "شیراز")]
+    branches = stores()
+    products = catalogue()
+    if any((end - b["opened"]).days < 180 for b in branches):
+        raise ValueError(
+            "برای مقایسه دوره‌ها باید از افتتاح همه شعب حداقل ۱۸۰ روز گذشته باشد."
         )
-    ]
-    products = [
-        dict(
-            id=i,
-            name=n,
-            category=["پوست", "آرایش", "مو"][i % 3],
-            brand=["ماه", "آوا"][i % 2],
-            price=p * 10000,
-            cost=p * 6000,
-            supplier=i % 2,
-            pack=6,
-        )
-        for i, (n, p) in enumerate(
-            zip(
-                [
-                    "ضدآفتاب سبک",
-                    "رژ لب مخملی",
-                    "شامپو آبرسان",
-                    "سرم ویتامین",
-                    "ریمل حجم‌دهنده",
-                    "ماسک مو",
-                    "کرم شب",
-                    "رژگونه هلویی",
-                    "روغن مو",
-                ],
-                [420, 260, 180, 580, 360, 240, 490, 320, 350],
-            )
-        )
-    ]
+    count = len(branches)
+    customer_count = 120 * count
+    featured = next(p["id"] for p in products if p["category"] == "مراقبت پوست")
     customers = [
         dict(
             id=i,
             name=f"مشتری {i + 1}",
-            city=branches[i % 3]["city"],
+            city=branches[i % count]["city"],
             consent=i % 4 != 0,
         )
-        for i in range(360)
+        for i in range(customer_count)
     ]
     suppliers = [dict(id=0, name="سپید"), dict(id=1, name="بهار")]
     orders = []
@@ -65,17 +42,19 @@ def generate(end: date, seed=42):
         j = b["id"]
         for p in products:
             i = p["id"]
-            for k, (arrival, expiry, stock) in enumerate(
-                [
-                    (-1100, -90, 0),
-                    (
-                        -90,
-                        8 if i in (0, 3) else 150,
-                        [85, 1, 42, 70, 2, 54, 300, 65, 90][i],
-                    ),
-                    (-5, 300, 60 if i in (0, 3) or (j == 2 and i in (1, 4)) else 0),
-                ]
-            ):
+            # Designed scenarios use stock snapshots, independent of the historical ledger.
+            close_to_expiry = i in (0, 3)
+            low = i in (1, 5, 8, 13)
+            stock_now = 68 if close_to_expiry else 1 if low else r.randint(28, 66)
+            for arrival, expiry, stock in [
+                (-(end - b["opened"]).days, -90, 0),
+                (
+                    -90,
+                    8 if close_to_expiry else 160,
+                    stock_now,
+                ),
+                (-5, 300, 42 if close_to_expiry or (j == 2 and low) else 0),
+            ]:
                 inventory_lots.append(
                     dict(
                         id=len(inventory_lots),
@@ -86,7 +65,7 @@ def generate(end: date, seed=42):
                         stock=stock,
                     )
                 )
-            lead = 6 + i % 2
+            lead = POLICY["leadDays"]
             for pending in (False, True):
                 if pending and i != 2:
                     continue
@@ -98,14 +77,17 @@ def generate(end: date, seed=42):
                         supplier=p["supplier"],
                         placed=placed,
                         promised=placed + D(lead),
-                        actual=None if pending else placed + D(lead + 5 * (i % 2)),
+                        actual=None
+                        if pending
+                        else placed + D(lead + POLICY["delayDays"] * p["supplier"]),
                         qty=12,
                     )
                 )
         campaigns.append(
             dict(
                 branch=j,
-                product=0,
+                product=featured,
+                item=products[featured]["name"],
                 start=end - D(6),
                 cost=12000000,
                 name="هفته مراقبت پوست",
@@ -113,7 +95,7 @@ def generate(end: date, seed=42):
         )
         campaign_exposures.extend(
             dict(campaign=j, customer=c, date=end - D(6))
-            for c in range(j, 360, 6)
+            for c in range(j, customer_count, 2 * count)
             if customers[c]["consent"]
         )
         for age in range((end - b["opened"]).days, -1, -1):
@@ -121,19 +103,25 @@ def generate(end: date, seed=42):
             holiday = (day.month == 3 and 10 <= day.day <= 21) or (
                 day.month == 12 and 15 <= day.day <= 21
             )
-            rate = (14 - age / 180) * (
-                1
-                + 0.16 * math.cos(day.month * math.pi / 6)
-                + 0.45 * holiday
-                + 0.15 * (day.weekday() == 3)
+            rate = (
+                max(6, 21 - age / 150)
+                * (1 + 0.06 * (j - 2))
+                * (
+                    1
+                    + 0.16 * math.cos(day.month * math.pi / 6)
+                    + 0.45 * holiday
+                    + 0.15 * (day.weekday() == 3)
+                )
             )
             if j == 1 and age < 30:
                 rate *= 0.55
             for _ in range(round(rate * r.uniform(0.65, 1.35))):
                 oid = len(orders)
-                customer = j + 3 * int(120 * r.random() ** 1.5)
+                customer = j + count * int(120 * r.random() ** 1.5)
                 total = 0
-                for i in r.sample(range(8 if age < 100 else 9), r.choice([1, 2, 2, 3])):
+                for i in r.sample(
+                    range(len(products) - int(age < 100)), r.choice([1, 2, 2, 3])
+                ):
                     p = products[i]
                     qty = r.choice([1, 1, 2])
                     price = p["price"]
@@ -143,7 +131,7 @@ def generate(end: date, seed=42):
                     line = dict(
                         order=oid,
                         product=i,
-                        lot=(j * 9 + i) * 3 + int(age <= 90),
+                        lot=(j * len(products) + i) * 3 + int(age <= 90),
                         qty=qty,
                         price=price,
                         cost=p["cost"],

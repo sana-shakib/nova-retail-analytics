@@ -4,6 +4,8 @@ from statistics import median
 import numpy as np
 from sklearn.ensemble import RandomForestRegressor
 
+from .catalog import POLICY
+
 
 def sale(line, refund):
     net = line["qty"] * line["price"] - line["discount"] - refund
@@ -20,12 +22,11 @@ def stock(lots, sold30, sold90, lead, pending, pack, cost, price):
         consumed = min(q, max(0, rate * d - used))
         used += consumed
         risk += q - consumed
-    point = math.ceil(rate * (lead + 3))
-    buy = (
-        max(0, math.ceil((rate * (lead + 17) - units - pending) / pack)) * pack
-        if units <= point
-        else 0
-    )
+    protection = lead + POLICY["safetyDays"]
+    point = math.ceil(rate * protection)
+    target = rate * (protection + POLICY["reviewDays"])
+    missing = max(0, target - units - pending)
+    buy = math.ceil(missing / pack) * pack if units <= point else 0
     return dict(
         units=units,
         days=round(days, 1) if days is not None else None,
@@ -93,6 +94,8 @@ def forecast(values, h):
             ]
         )
 
+    if len(y) < max(365, 6 * h) + 2 * h:
+        return None
     errors = []
     total = 0
     for i in range(len(y) - min(6, (len(y) - max(365, 6 * h) - h) // h) * h, len(y), h):

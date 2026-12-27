@@ -2,188 +2,11 @@ import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/vazirmatn";
 import "./style.css";
-import { n, money as m, csv, pages, search } from "./helpers";
-type Product = {
-  name: string;
-  net: number;
-  previous: number;
-  capital: number;
-  risk: number;
-  lost: number;
-  point: number;
-  buy: number;
-  days: number | null;
-  idle: boolean;
-  units: number;
-  expiry: number;
-  transfer: number;
-  from: string;
-  supplier: string;
-  delay: number;
-  pending: number;
-  lead: number;
-  cost: number;
-};
-type Client = {
-  name: string;
-  consent: boolean;
-  segment: string;
-  gap: number | null;
-  last: number;
-  count: number;
-  amount: number;
-  churn: boolean;
-};
-type View = {
-  branch: string;
-  period: number;
-  net: number;
-  previous: number;
-  profit: number;
-  trend: number[];
-  products: Product[];
-  clients: Client[];
-  repeat: number | null;
-  pairs: { names: string; stats: number[] }[];
-  campaign: { name: string; cost: number; sales: number };
-  forecast: {
-    value: number;
-    low: number;
-    high: number;
-    best: number;
-    errors: number[];
-    checks: number;
-  } | null;
-  actions: {
-    name: string;
-    kind: string;
-    amount: number;
-    qty: number;
-    due: number;
-  }[];
-};
-type Data = { end: string; generated: string; views: Record<string, View> };
-const paths = [
-  "M3 11 12 3l9 8v10h-6v-7H9v7H3Z",
-  "M3 20h18M5 16v-5m6 5V4m6 12V8",
-  "M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10",
-  "M15 21v-2a6 6 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm4-3q7 4 0 8m1 3q4 1 3 6",
-  "M3 9h5l12-6v16L8 14H3Zm4 5 2 7h3l-2-6",
-  "M3 19l7-9 4 4 7-10m-7 0h7v7",
-  "M3 4h18v13H9l-6 4ZM7 9h10m-10 4h5",
-  "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 17v-6m0-4v.5",
-  "M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z",
-  "M12 3 2 21h20ZM12 10v4m0 3v.2",
-];
-function Icon({ i }: { i: number }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d={paths[i]} />
-    </svg>
-  );
-}
-const empty = "داده در دسترس نیست";
-const pct = (x: number) => n(x * 100) + "٪";
-const date = (x: string) =>
-  new Date(x).toLocaleDateString("fa-IR", {
-    timeZone: "UTC",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-function Table({
-  title,
-  cols,
-  rows,
-}: {
-  title: string;
-  cols: string[];
-  rows: string[][];
-}) {
-  function download() {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(
-      new Blob([csv([cols, ...rows])], { type: "text/csv;charset=utf-8" }),
-    );
-    a.download = title + ".csv";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  }
-  return (
-    <section>
-      <header>
-        <h2>{title}</h2>
-        <button onClick={download}>دریافت جدول</button>
-      </header>
-      {!rows.length ? (
-        empty
-      ) : (
-        <table>
-          <thead>
-            <tr>
-              {cols.map((c) => (
-                <th key={c}>{c}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, j) => (
-              <tr key={j}>
-                {row.map((v, i) => (
-                  <td key={i} data-label={cols[i]}>
-                    {v}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </section>
-  );
-}
-function Trend({ values }: { values: number[] }) {
-  const max = Math.max(...values),
-    min = Math.min(...values);
-  const points = values
-    .map((v, i) =>
-      [
-        (i * 600) / (values.length - 1),
-        106 - (95 * (v - min)) / (max - min || 1),
-      ].join(","),
-    )
-    .join(" ");
-  return (
-    <svg
-      className="trend"
-      viewBox="0 0 600 115"
-      role="img"
-      aria-label="روند فروش روزانه از چپ به راست"
-    >
-      <defs>
-        <linearGradient id="wash" x2="0" y2="1">
-          <stop stopColor="currentColor" stopOpacity=".25" />
-          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <polygon points={"0,115 " + points + " 600,115"} fill="url(#wash)" />
-      <polyline
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        points={points}
-      />
-    </svg>
-  );
-}
+import { n, money as m, pages, search } from "./helpers";
+import type { Data, View } from "./types";
+import { Icon, empty, pct, date, Table } from "./ui";
+import { KeyFigures, Charts, Expansion, Catalog } from "./analytics";
+import logo from "./nova.svg";
 function Actions({ v, end }: { v: View; end: string }) {
   const [states, set] = useState<Record<string, string>>(() => {
     try {
@@ -193,14 +16,25 @@ function Actions({ v, end }: { v: View; end: string }) {
     }
   });
   const [warn, w] = useState(false);
+  const [filter, show] = useState("همه");
+  const rows = v.actions.filter((a) => filter === "همه" || filter === a.kind);
   return (
-    <>
+    <section className="tasks">
       <header>
-        <h2>اولویت‌های شعبه</h2>
-        <small>وضعیت فقط در این مرورگر ذخیره می‌شود</small>
+        <h2>
+          اقدام‌های امروز <b className="count">{n(rows.length)}</b>
+        </h2>
+        <div className="toggle">
+          {["همه", "کمبود", "انقضا"].map((t) => (
+            <button key={t} aria-pressed={t === filter} onClick={() => show(t)}>
+              {t}
+            </button>
+          ))}
+        </div>
       </header>
+      {!rows.length && <p>موردی برای این فیلتر وجود ندارد.</p>}
       {warn && <p role="alert">ذخیره‌سازی مرورگر در دسترس نیست.</p>}
-      {v.actions.map((a) => {
+      {rows.map((a) => {
         const id = [end, v.branch, a.kind, a.name].join("/"),
           risk = a.kind === "انقضا";
         return (
@@ -210,25 +44,26 @@ function Actions({ v, end }: { v: View; end: string }) {
             </div>
             <div>
               <h3>
-                {risk ? "فروش ویژه" : "بررسی سفارش"} {a.name}
+                {risk ? "فروش ویژه" : "سفارش"} {a.name}
               </h3>
               <span>
                 {risk
                   ? "با فروش فعلی بخشی از موجودی تا انقضا باقی می‌ماند."
-                  : "موجودی به نقطه سفارش رسیده است. پیشنهاد خرید " +
-                    n(a.qty) +
-                    " عدد."}
+                  : "کمبود موجودی · پیشنهاد خرید " + n(a.qty) + " عدد."}
               </span>
-              <div className="deadline">
-                {a.due ? "تا " + n(a.due) + " روز دیگر" : "امروز"} ·{" "}
-                {states[id] || "در انتظار تصمیم"}
-              </div>
             </div>
-            <div>
+            <div className="amount">
               <strong>{m(a.amount)}</strong>
               <small>
-                {risk ? "ارزش در خطر انقضا" : "سود در خطر تا تحویل"}
+                {risk ? "بهای در خطر انقضا" : "سود در خطر تا تحویل"}
               </small>
+            </div>
+            <div className="deadline">
+              <b>
+                <Icon i={19} />
+                {a.due ? "تا " + n(a.due) + " روز دیگر" : "امروز"}
+              </b>
+              <small>{states[id] || "در انتظار تصمیم"}</small>
             </div>
             <div className="choices">
               {["تأیید", "رد", "انجام شد"].map((s) => (
@@ -252,10 +87,23 @@ function Actions({ v, end }: { v: View; end: string }) {
           </article>
         );
       })}
-    </>
+      <small className="local">
+        تصمیم‌ها فقط در این مرورگر ذخیره می‌شوند. هیچ سفارشی ارسال نمی‌شود.
+      </small>
+    </section>
   );
 }
-function Report({ v, page, data }: { v: View; page: number; data: Data }) {
+function Report({
+  v,
+  page,
+  data,
+  select,
+}: {
+  v: View;
+  page: number;
+  data: Data;
+  select: (id: string) => void;
+}) {
   const [q, set] = useState("");
   const ps = v.products,
     cs = v.clients,
@@ -263,12 +111,25 @@ function Report({ v, page, data }: { v: View; page: number; data: Data }) {
     c = v.campaign;
   const sum = (k: "capital" | "risk" | "lost") =>
     ps.reduce((a, p) => a + p[k], 0);
-  const change = v.net - v.previous;
+  const policy = data.policy;
   const driver = [...ps].sort(
     (a, b) => Math.abs(b.net - b.previous) - Math.abs(a.net - a.previous),
   )[0];
   const stockNote = (
-    <p>موجودی در پایان گزارش است. سرعت فروش از سی روز اخیر محاسبه می‌شود.</p>
+    <section className="policy">
+      <h2>سیاست پیشنهادی تأمین</h2>
+      <p>
+        تأمین عادی {n(policy.leadDays)} روز و ذخیره اطمینان{" "}
+        {n(policy.safetyDays)} روز است. حد سفارش هر کالا بر اساس فروش روزانه در
+        سی روز اخیر و زمان تحویل همان تأمین‌کننده محاسبه می‌شود. در سناریوی
+        تأخیر، تحویل {n(policy.delayDays)} روز بیشتر طول می‌کشد.
+      </p>
+      <small>
+        موجودی در پایان گزارش است. مقدار سفارش پس از کسر موجودی و سفارش در راه،
+        برای {n(policy.reviewDays)} روز دیگر در بسته‌های {n(policy.pack)} عددی
+        محاسبه می‌شود.
+      </small>
+    </section>
   );
   const metrics = (items: string[][]) => (
     <div className="metrics">
@@ -281,15 +142,12 @@ function Report({ v, page, data }: { v: View; page: number; data: Data }) {
       ))}
     </div>
   );
-  const sales = metrics([
-    [
-      "فروش خالص",
-      m(v.net),
-      v.previous ? pct(change / v.previous) + " نسبت به دوره قبل" : empty,
-    ],
-    ["سود ناخالص", m(v.profit), "پس از کسر بهای خرید"],
-    ["سرمایه انبار", m(sum("capital")), "به قیمت خرید امروز"],
-  ]);
+  const sales = (
+    <>
+      <KeyFigures v={v} />
+      <Charts data={data} v={v} select={select} />
+    </>
+  );
   const inventory = metrics([
     ["خطر انقضا", m(sum("risk")), "ارزش فروش‌نرفته تا انقضا"],
     ["سود در خطر", m(sum("lost")), "برآورد کمبود تا تحویل"],
@@ -305,46 +163,29 @@ function Report({ v, page, data }: { v: View; page: number; data: Data }) {
         <>
           {sales}
           <Actions v={v} end={data.end} />
-          {stockNote}
         </>
       );
     case 1:
       return (
         <>
           {sales}
-          <section>
-            <h2>روند فروش روزانه</h2>
-            <Trend values={v.trend} />
-            <small>
-              از چپ به راست · کمینه {m(Math.min(...v.trend))} · بیشینه{" "}
-              {m(Math.max(...v.trend))}
-            </small>
-            <p>
-              بیشترین تغییر مبلغ مربوط به {driver.name} با{" "}
-              {m(driver.net - driver.previous)} اختلاف است.
-            </p>
-          </section>
-          {[
-            [...Object.values(data.views).filter((x) => x.period === v.period)],
-            ps,
-          ].map((rows, i) => (
-            <Table
-              key={i}
-              title={i ? "فروش کالا" : "مقایسه شعب"}
-              cols={[
-                i ? "کالا" : "شعبه",
-                "دوره انتخابی",
-                "دوره پیشین",
-                "تغییر",
-              ]}
-              rows={rows.map((x) => [
-                "name" in x ? x.name : x.branch,
+          <p>
+            بیشترین تغییر فروش نسبت به دوره قبل مربوط به {driver.name} با{" "}
+            {m(driver.net - driver.previous)} اختلاف است.
+          </p>
+          <Table
+            title="فروش شعب"
+            cols={["شعبه", "دوره انتخابی", "دوره پیشین", "تغییر"]}
+            rows={Object.values(data.views)
+              .filter((x) => x.period === v.period)
+              .map((x) => [
+                x.branch,
                 m(x.net),
                 m(x.previous),
                 m(x.net - x.previous),
               ])}
-            />
-          ))}
+          />
+          <Catalog products={ps} />
         </>
       );
     case 2:
@@ -352,57 +193,7 @@ function Report({ v, page, data }: { v: View; page: number; data: Data }) {
         <>
           {inventory}
           {stockNote}
-          <Table
-            title="وضعیت کالا"
-            cols={[
-              "کالا",
-              "تعداد",
-              "روز پوشش",
-              "نزدیک‌ترین انقضا",
-              "ارزش در خطر",
-              "وضعیت",
-            ]}
-            rows={ps.map((p) => [
-              p.name,
-              n(p.units),
-              p.days === null ? empty : n(p.days),
-              n(p.expiry) + " روز",
-              m(p.risk),
-              p.idle ? "راکد" : p.buy ? "رو به اتمام" : "کافی",
-            ])}
-          />
-          <Table
-            title="پیش‌نویس خرید · بدون ارسال"
-            cols={[
-              "کالا",
-              "نقطه سفارش",
-              "در راه",
-              "خرید پیشنهادی",
-              "بهای خرید",
-              "جایگزین انتقال",
-            ]}
-            rows={ps
-              .filter((p) => p.buy)
-              .map((p) => [
-                p.name,
-                n(p.point),
-                n(p.pending),
-                n(p.buy),
-                m(p.buy * p.cost),
-                p.transfer ? n(p.transfer) + " از " + p.from : "ندارد",
-              ])}
-          />
-          <Table
-            title="زمان تأمین"
-            cols={["کالا", "تأمین‌کننده", "تحویل واقعی", "تأخیر", "فروش دوره"]}
-            rows={ps.map((p) => [
-              p.name,
-              p.supplier,
-              n(p.lead) + " روز",
-              n(p.delay) + " روز",
-              m(p.net),
-            ])}
-          />
+          <Catalog products={ps} inventory />
         </>
       );
     case 3:
@@ -460,9 +251,8 @@ function Report({ v, page, data }: { v: View; page: number; data: Data }) {
           <section>
             <h2>{c.name}</h2>
             <p>
-              از هفت روز اخیر تا پایان گزارش · فروش ضدآفتاب به دریافت‌کنندگان
-              پیام در بازه انتخابی. بدون گروه مقایسه نمی‌توان اثر تبلیغ را تعیین
-              کرد.
+              فروش {c.item} در هفت روز اخیر به دریافت‌کنندگان پیام در بازه
+              انتخابی. بدون گروه مقایسه نمی‌توان اثر تبلیغ را تعیین کرد.
             </p>
           </section>
           {metrics([
@@ -540,6 +330,8 @@ function Report({ v, page, data }: { v: View; page: number; data: Data }) {
         </section>
       );
     }
+    case 8:
+      return <Expansion data={data} v={v} />;
     default:
       return (
         <section>
@@ -563,12 +355,14 @@ function Report({ v, page, data }: { v: View; page: number; data: Data }) {
             ],
             [
               "نقطه سفارش",
-              "مصرف تا تحویل به اضافه سه روز ذخیره",
+              "مصرف تا تحویل به اضافه " + n(policy.safetyDays) + " روز ذخیره",
               n(ps[0].point),
             ],
             [
               "خرید",
-              "هدف تا دو هفته پس از تحویل با ذخیره، منهای موجودی و سفارش در راه، گرد به بسته",
+              "مصرف تا " +
+                n(policy.reviewDays) +
+                " روز پس از تحویل با ذخیره، منهای موجودی و سفارش در راه، گرد به بسته",
               n(ps[0].buy),
             ],
             [
@@ -632,80 +426,140 @@ function App({ data }: { data: Data }) {
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
   }, []);
+  const [more, setMore] = useState(false);
   const v = data.views[branch + "-" + period];
+  const link = (i: number) => (
+    <a
+      key={i}
+      href={"#" + i}
+      aria-current={page === i ? "page" : undefined}
+      onClick={() => setMore(false)}
+    >
+      <Icon i={i === 8 ? 10 : i} />
+      {pages[i]}
+    </a>
+  );
+  const brand = <img className="wordmark" src={logo} alt="NOVA نوا" />;
+  const theme = (
+    <button
+      className="theme"
+      aria-label="حالت تیره"
+      aria-pressed={dark}
+      onClick={() => d(!dark)}
+    >
+      <Icon i={dark ? 24 : 8} />
+    </button>
+  );
+  const demo = <b className="demo">داده نمایشی</b>;
   return (
-    <div className={dark ? "app dark" : "app"}>
+    <div
+      className={dark ? "app dark" : "app"}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setMore(false);
+      }}
+    >
       <aside>
-        <div className="brand">
-          <svg viewBox="0 0 40 40" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M20 38Q-8 22 4 5Q24 12 20 38M22 30Q17 4 37 2Q42 22 22 30"
-            />
-          </svg>
-          نوا
-        </div>
-        <nav>
-          {pages.map((p, i) => (
-            <a
-              key={p}
-              href={"#" + i}
-              aria-current={page === i ? "page" : undefined}
-            >
-              <Icon i={i} />
-              {p}
-            </a>
-          ))}
+        <div className="brand">{brand}</div>
+        <nav aria-label="گزارش‌ها">
+          <small>مدیریت فروشگاه</small>
+          {[0, 1, 2, 3, 4].map(link)}
+          <small>برنامه‌ریزی</small>
+          {[5, 8, 6].map(link)}
         </nav>
+        <div className="aside-end">
+          {link(7)}
+          <small>
+            <Icon i={19} /> آخرین به‌روزرسانی
+          </small>
+          <time>
+            {new Date(data.generated).toLocaleString("fa-IR", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })}
+          </time>
+        </div>
       </aside>
       <main>
-        <header>
-          <div>
-            <h1>{pages[page]}</h1>
+        <div className="mobile-top">
+          {brand}
+          {demo}
+          {theme}
+        </div>
+        <header className="page-title">
+          <div className="heading">
+            <h1>{page === 0 ? "داشبورد مدیریت" : pages[page]}</h1>
+            {demo}
             <small>
-              به‌روزرسانی {new Date(data.generated).toLocaleString("fa-IR")}
+              {new Date(data.end).toLocaleDateString("fa-IR", {
+                weekday: "long",
+                timeZone: "UTC",
+              })}
+              ، {date(data.end)}
             </small>
           </div>
           <div className="filters">
-            <select
-              aria-label="شعبه"
-              value={branch}
-              onChange={(e) => b(e.target.value)}
-            >
-              {Object.entries(data.views)
-                .filter(([k]) => k.endsWith("-30"))
-                .map(([k, x]) => (
-                  <option key={k} value={k.split("-")[0]}>
-                    {x.branch}
+            <label>
+              <Icon i={12} />
+              <select
+                aria-label="شعبه"
+                value={branch}
+                onChange={(e) => b(e.target.value)}
+              >
+                {Object.values(data.views)
+                  .filter((x) => x.period === 30)
+                  .map((x) => (
+                    <option key={x.store} value={x.store}>
+                      {x.branch}
+                    </option>
+                  ))}
+              </select>
+              <Icon i={13} />
+            </label>
+            <label>
+              <Icon i={11} />
+              <select
+                aria-label="بازه"
+                value={period}
+                onChange={(e) => h(e.target.value)}
+              >
+                {[7, 30, 90].map((t) => (
+                  <option key={t} value={t}>
+                    {n(t)} روز اخیر
                   </option>
                 ))}
-            </select>
-            <select
-              aria-label="بازه"
-              value={period}
-              onChange={(e) => h(e.target.value)}
-            >
-              {[7, 30, 90].map((t) => (
-                <option key={t} value={t}>
-                  {n(t)} روز
-                </option>
-              ))}
-            </select>
-            <button
-              aria-label="حالت تیره"
-              aria-pressed={dark}
-              onClick={() => d(!dark)}
-            >
-              <Icon i={8} />
-            </button>
+              </select>
+              <Icon i={13} />
+            </label>
+            {theme}
           </div>
         </header>
-        <div className="note">
-          <b>داده نمایشی</b> · افت فروش، کمبود، انقضا و تأخیر تأمین‌کننده برای
+        {v ? <Report v={v} page={page} data={data} select={b} /> : empty}
+        <footer>
+          داده نمایشی · افت فروش، کمبود کالا، انقضا و تأخیر تأمین‌کننده برای
           نمایش طراحی شده‌اند.
-        </div>
-        {v ? <Report v={v} page={page} data={data} /> : empty}
+          <time>
+            {new Date(data.generated).toLocaleString("fa-IR", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })}
+          </time>
+        </footer>
       </main>
+      {more && (
+        <button
+          aria-label="بستن فهرست"
+          className="shade"
+          onClick={() => setMore(false)}
+        />
+      )}
+      <nav className="bottom" aria-label="صفحات موبایل">
+        {more && <div className="extra">{[3, 4, 5, 6, 7].map(link)}</div>}
+        {[0, 1, 2, 8].map(link)}
+        <button aria-expanded={more} onClick={() => setMore(!more)}>
+          <Icon i={16} />
+          بیشتر
+        </button>
+      </nav>
     </div>
   );
 }
@@ -713,11 +567,11 @@ const root = createRoot(document.getElementById("root")!);
 fetch("./data.json")
   .then((r) => r.json())
   .then((data) => {
-    if (!data?.views?.["0-30"]) throw Error();
+    if (!data?.policy || !data?.views?.["0-30"]?.previousTrend) throw Error();
     root.render(<App data={data} />);
   })
   .catch(() =>
     root.render(
-      <p role="alert">{empty} · گزارش را دوباره بسازید و صفحه را تازه کنید.</p>,
+      <p role="alert">{empty} · لطفاً صفحه را تازه کنید و دوباره تلاش کنید.</p>,
     ),
   );

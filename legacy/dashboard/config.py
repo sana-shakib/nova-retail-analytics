@@ -31,13 +31,13 @@ LAYOUT = "wide"
 # Root project directory:
 # C:\Users\S\OneDrive\Desktop\ملکیان\nova
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 
 # Dashboard
 
 DASHBOARD_DIR = (
-    BASE_DIR / "dashboard"
+    BASE_DIR / "legacy" / "dashboard"
 )
 
 

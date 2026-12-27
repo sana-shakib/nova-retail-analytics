@@ -84,3 +84,7 @@ web/dist/
 web/public/data.json
 !web/index.html
 .ruff_cache/
+
+# Local case-study export
+/delivery/
+!pipeline/report.html

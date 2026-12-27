@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نوا | از داده خام تا تصمیم شعبه</title>
+<style>
+@font-face{font-family:V;src:url(data:font/woff2;base64,$font) format("woff2")}
+*{box-sizing:border-box}body{margin:0;background:#edf2fb;color:#142749;font:16px/1.85 V,Tahoma,sans-serif}
+main{width:min(980px,96%);margin:26px auto}section{border:1px solid #dfe7f3;background:white;border-radius:22px;margin:20px auto;padding:clamp(17px,4vw,48px)}
+header,.bar{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header{padding-bottom:18px;border-bottom:1px solid #d9e3f3;color:#2354cd;font-weight:bold}header svg{width:93px}
+h1,h2,h3,p{margin:14px 0 6px}h1,h2{font-size:clamp(24px,3vw,34px);line-height:1.55;letter-spacing:-.7px}h3{font-size:18px}p{color:#41536d}
+b,th{font-weight:680}a{color:#174ac9}aside{background:#edf4ff;border-radius:13px;border-right:4px solid #2160f5;padding:12px 18px;margin:16px 0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.grid>div{border-radius:16px;padding:17px;background:#eff4fd;color:#465977;font-size:14px}
+.grid strong{display:block;color:#112348;font-size:27px}.grid>div:first-child{background:#1646db;color:white}.grid>div:first-child strong{color:#d1ff71}
+small{font-size:13px;color:#516784;display:block;margin:8px 0}
+.scroll{overflow:auto}table{border-collapse:collapse;font-size:14px;width:100%;margin:12px 0}
+th,td{text-align:right;padding:9px 10px;border-bottom:1px solid #e4e9f4;white-space:nowrap}th{background:#f1f5fc;color:#23436d}tr:last-child td{border-bottom:0}
+.bar{margin:9px 0;font-size:14px}.bar b{width:110px}.bar span{width:61px;text-align:left}progress{appearance:none;flex:1;min-width:40px;height:12px;border:0;border-radius:8px;overflow:hidden}
+progress::-webkit-progress-bar{background:#edf2fb}progress::-webkit-progress-value{background:#2b5bff;border-radius:8px}progress::-moz-progress-bar{background:#2b5bff}
+code,bdi{direction:ltr;unicode-bidi:isolate}code{background:#f2f5fb;color:#194597;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere;font-size:.88em}
+footer{padding:10px;text-align:center;color:#526885;font-size:13px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.grid>div{padding:8px 12px}.grid strong{font-size:22px}body{font-size:14px}header{font-size:13px}header svg{width:70px}main{margin:4px auto}}
+@page{size:A4;margin:13mm}
+@media print{body{background:white;font-size:11pt;line-height:1.78;print-color-adjust:exact;-webkit-print-color-adjust:exact}main{width:100%;margin:0}section{break-before:page;border:none;padding:0;margin:0}section:first-child{break-before:auto}h1,h2{font-size:20pt}h3{font-size:12pt}.scroll{overflow:visible}table{font-size:9.2pt}td,th{padding:7px 5px}.grid strong{font-size:17pt}.grid>div{padding:10px}.grid{grid-template-columns:repeat(3,1fr)}aside{padding:9px 12px}small,footer{font-size:9.8pt}footer{display:none}}
+</style>
+<main>
+<section>
+<header><span>۰۱ / ۰۴　 کیفیت داده‌های اولیه</span>$logo</header>
+<h1>کدام فروش‌ها را می‌توان گزارش کرد؟</h1>
+<p>برای بررسی فروش نوا، چهار فایل ساختگی شامل فروش، $original_products ردیف کالا، $branch_count شعبه و $campaigns کمپین در اختیار داشتیم. هر ردیف فروش یک کالا دارد. شناسه فاکتور چندقلمی و جزئیات مرجوعی در این فایل‌ها موجود نیست.</p>
+<div class="grid"><div>ردیف فروش اولیه<strong>$initial</strong></div><div>ردیف پذیرفته‌شده<strong>$kept</strong></div><div>سهم نیازمند بررسی<strong>$share</strong></div></div>
+<h3>نتیجه کنترل تاریخ، شناسه و مبلغ</h3>
+$audit
+<small>اختلاف مشتریان، تفاوت تعداد شناسه‌های متمایز دو مجموعه است. هر مشتری می‌تواند چند خرید داشته باشد.</small>
+<aside><b>نمونه‌ای از فایل اولیه</b><br>$example این ردیف همراه دلیل در جدول <code>sales_review</code> نگهداری می‌شود.</aside>
+<p>$late ردیف فروش پیش از افتتاح شعبه و $reversed کمپین با تاریخ پایان زودتر از شروع کنار گذاشته شدند. تاریخ جایگزین حدس نزدیم. مبلغ ردیف‌های فروش نیازمند بررسی $difference ریال است. این اختلاف نشان‌دهنده افت عملکرد فروشگاه نیست.</p>
+<p>فایل <code>01_raw.sqlite</code> از چهار فایل اولیه ساخته شده است. در <code>02_clean.sqlite</code> کلیدهای ارتباطی کالا و شعبه، گزارش‌های تجمیعی و جدول‌های بررسی را می‌بینید. نسخه دست‌نخورده هر فایل در پوشه <code>01_original</code> موجود است.</p>
+</section>
+<section>
+<header><span>۰۲ / ۰۴　 تحلیل تاریخچه پاک‌سازی‌شده</span>$logo</header>
+<h2>سهم هر شعبه و دسته از فروش ثبت‌شده</h2>
+<p>مجموع فروش پذیرفته‌شده $old_total میلیون تومان است. با فرض ثابت بودن بهای خرید فهرست کالا، سود ناخالص برآوردی به $old_profit میلیون تومان می‌رسد. قیمت خرید هر معامله و هزینه‌های عملیاتی واقعی ثبت نشده‌اند.</p>
+<h3>عملکرد از تاریخ افتتاح تا انتهای فایل</h3>
+<small>مبالغ به میلیون تومان و از نمای <code>sales_by_branch</code> هستند.</small>
+$original_results
+<aside>شعبه‌ها هم‌زمان افتتاح نشده‌اند. برای مقایسه منصفانه، از <code>sales_by_month</code> ماه‌های کامل و مشترک بین شعب را انتخاب کنید. ماه‌ها در این فایل به تقویم میلادی‌اند.</aside>
+<h3>سهم از مبلغ فروش کل تاریخچه معتبر</h3>
+$bars
+<p>بالاترین سهم متعلق به گروه «$best_category» با $category_pct است. پیش از افزایش موجودی، سود و سرعت فروش هر برند را هم بررسی کنید. فروش تاریخی کالایی که امروز غیرفعال است حفظ شده است.</p>
+<small>جزئیات ردیف، شعبه، ماه و برند در <code>02_clean/csv</code> قرار دارد. هیچ کمپین تاریخی به فاکتور یا مشتری پیوند قطعی ندارد، بنابراین بازده تبلیغات از روی این تاریخچه محاسبه نشده است.</small>
+</section>
+<section>
+<header><span>۰۳ / ۰۴　 شبیه‌سازی مستقل داشبورد</span>$logo</header>
+<h2>از فاکتور چندقلمی تا تصمیم روزانه</h2>
+<p>برای نمایش خرید همراه، انقضا و برگشت کالا، مجموعه‌ای جداگانه با $customers مشتری ساختگی، $orders فاکتور، $order_lines سطر کالا و $returns سطر مرجوعی ایجاد شد. این فاکتورها ادامه یا نسخه پاک‌شده فروش‌های اولیه نیستند.</p>
+<small>از فهرست فعال برای هر ترکیب نام، دسته و برند، یک ردیف با قیمت میانی پایین و بهای خرید همان ردیف انتخاب شد. حاصل $products کالا از $brands برند است.</small>
+<div class="grid"><div>فروش خالص · میلیون تومان<strong>$total</strong></div><div>سود ناخالص · میلیون تومان<strong>$profit</strong></div><div>$direction سود نسبت به دوره قبل<strong>$change</strong></div></div>
+<h3>۳۰ روز منتهی به <bdi>$day</bdi></h3>
+<small>مبالغ به میلیون تومان‌اند. سود دوره قبل $prior میلیون تومان بود و سود در $higher شعبه افزایش یافت.</small>
+$kpis
+<aside><b>اقدام پیشنهادی برای انبار</b><br>$risk</aside>
+<p>نقطه سفارش از میانگین فروش روزانه در سی روز ضربدر مجموع زمان تحویل و سه روز ذخیره به دست می‌آید. تحویل عادی هفت روز است. تأخیر تأمین‌کننده، انقضای نزدیک، کمبود و افت فروش تهران عمدی‌اند.</p>
+<small>برای برآورد فروش سربه‌سر در بخش توسعه شعب، هزینه ثابت ماهانه و درصد هزینه متغیر را وارد کنید. برای تصمیم واقعی، اجاره، حقوق، سرمایه اولیه و هزینه متغیر واقعی لازم است.</small>
+</section>
+<section>
+<header><span>۰۴ / ۰۴　 روش‌ها و الگوهای تحلیلی</span>$logo</header>
+<h2>دقت پیش‌بینی چگونه بررسی شد؟</h2>
+<p>در هر یک از $runs ترکیب شعبه و بازه، سه روش با داده قبل از هر پنجره آزمایشی مقایسه شدند. میانگین سه دوره، فروش همان بازه با فاصله ۳۶۵ روز و جنگل تصادفی با سابقه فروش و فصل، سه رقیب‌اند. روش برنده با کمترین نسبت مجموع قدر مطلق خطاها به مجموع فروش واقعی انتخاب شد.</p>
+<aside><b>تعداد انتخاب هر روش در افق‌های ۷، ۳۰ و ۹۰ روزه</b><br>$models.</aside>
+<h3>پیش‌بینی فروش ۳۰ روز بعد از <bdi>$day</bdi></h3>
+<small>سه ستون اول بعد از شعبه، درصد خطا هستند. مقادیر کمتر بهترند. پیش‌بینی و بازه به میلیون تومان‌اند. برای $forecast_count شعبه، حداقل $min_checks دوره آزمایشی در این افق وجود دارد.</small>
+$forecast
+<small>بازه از صدک ۹۰ خطای مطلق همان دوره‌های ارزیابی به دست آمده است. آزمون نهایی مستقل انجام نشده و این بازه تضمین نیست.</small>
+<h3>خرید همراه و گروه‌بندی مشتریان</h3>
+<p>$pair</p>
+<p>تازگی، تعداد و ارزش خرید هر مشتری در شعبه امتیاز می‌گیرند. فاصله از آخرین خرید بیش از دو برابر میانه فاصله خریدها، هشدار ریزش ایجاد می‌کند. این هشدار یک قاعده است و احتمال قطعی ترک مشتری را تعیین نمی‌کند.</p>
+<aside><b>راهنمای ارائه</b><br>فایل <code>NOVA.html</code> را پس از استخراج بسته باز کنید. در <code>03_dashboard</code> فاکتورها، پیشنهادها، پیش‌بینی‌ها و گروه‌های مشتری را ببینید. پوشه <code>04_source</code> شامل کد اجرا و آزمون‌هاست. فایل <code>dictionary.csv</code> نام و نوع ستون‌ها و ارتباط جدول‌ها را نشان می‌دهد.</aside>
+</section>
+<footer>نوا · مطالعه موردی با داده ساختگی · <a href="https://sana-shakib.github.io/nova-retail-analytics/">داشبورد آنلاین</a> · <a href="https://github.com/sana-shakib/nova-retail-analytics">کدهای پروژه</a></footer>
+</main></html>

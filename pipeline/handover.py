@@ -100,7 +100,7 @@ CREATE INDEX orders_time ON orders(branch,date);
 
 
 def results(db, snapshot):
-    summaries, predictions, actions, items, segments, pairs = [], [], [], [], [], []
+    summaries, predictions, actions, items, pairs = [], [], [], [], []
     for v in snapshot["views"].values():
         tag = {
             "store": v["store"],
@@ -119,7 +119,7 @@ def results(db, snapshot):
         for target, name in [
             (actions, "actions"),
             (items, "products"),
-            (segments, "clients"),
+
         ]:
             target.extend({**tag, **row} for row in v[name])
         for pair in v["pairs"]:
@@ -157,7 +157,7 @@ def results(db, snapshot):
         ("forecasts", predictions),
         ("priorities", actions),
         ("product_kpis", items),
-        ("rfm", segments),
+        ("customer_groups", [dict(store=k,group_index=i,**group) for k,panel in snapshot["audience"].items() for i,group in enumerate(panel["groups"])]),
         ("basket", pairs),
     ]:
         if rows:

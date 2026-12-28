@@ -434,3 +434,144 @@ nav a {
     width: 100%;
   }
 }
+.figures section {
+  gap: 10px;
+  border-block-start: 3px solid var(--tint);
+}
+.figures section:first-child {
+  background: var(--plum);
+  color: var(--paper-white);
+  border-color: var(--accent);
+}
+.figures section:first-child small,
+.figures section:first-child bdi {
+  color: var(--paper-white);
+}
+.figures section:first-child .money:hover {
+  background: var(--plum);
+}
+.figures header {
+  color: inherit;
+  font-size: 0.95em;
+}
+.figures strong {
+  font-weight: 770;
+}
+.positive {
+  color: var(--good);
+}
+.negative,
+.hot {
+  color: var(--warn);
+}
+.alarms {
+  gap: 0;
+}
+.alarms h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.alarms a {
+  display: grid;
+  grid-template-columns: 110px 1fr 1.4fr auto;
+  color: var(--ink);
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.hot,
+.watch {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.88em;
+}
+.hot:before,
+.watch:before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 100%;
+  background: var(--warn);
+}
+.watch:before {
+  background: var(--accent);
+}
+.split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.split progress {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--accent);
+}
+.segments button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 18px 6px;
+}
+.segments button[aria-pressed="true"] small {
+  color: inherit;
+}
+.expanded,
+.response,
+.model {
+  background: var(--tint);
+  padding: 20px;
+  border-radius: 15px;
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.response {
+  margin-block: 10px;
+}
+.ask {
+  display: flex;
+  gap: 8px;
+}
+.ask input {
+  flex: 1;
+}
+.jump,
+.ask button {
+  background: var(--plum);
+  color: var(--paper-white);
+  justify-self: start;
+}
+.jump:hover,
+.ask button:hover {
+  background: var(--tint);
+  color: var(--ink);
+}
+article > section header > button {
+  max-width: 100%;
+}
+@media (max-width: 850px) {
+  .alarms a {
+    grid-template-columns: auto 1fr;
+  }
+  .alarms a b:nth-child(3) {
+    grid-column: span 2;
+  }
+  .alarms a small {
+    display: none;
+  }
+  .split {
+    grid-template-columns: 1fr;
+  }
+  .figures header svg {
+    display: none;
+  }
+  .figures section {
+    padding: 14px;
+  }
+  .segments {
+    grid-template-columns: 1fr 1fr;
+  }
+}

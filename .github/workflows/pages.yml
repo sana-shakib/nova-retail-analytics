@@ -29,6 +29,10 @@ jobs:
       - run: pip install -r pipeline/requirements.txt
       - run: pytest -q
       - run: python -m pipeline.build
+      - name: Rank demo interventions with local Qwen
+        timeout-minutes: 8
+        continue-on-error: true
+        run: bash advisor/build.sh
       - run: npm ci && npm test && npm run build
         working-directory: web
       - run: python -m pipeline.notify

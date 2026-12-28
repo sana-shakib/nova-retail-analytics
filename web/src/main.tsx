@@ -1,3 +1,4 @@
+import { Alerts, Advisor, Import, readLocal } from "./Insights";
 import { Brief, Manager, Tour } from "./Manager";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -112,12 +113,13 @@ function initial(key: string, allowed: number[], fallback: number) {
   }
 }
 function App({ data }: { data: Data }) {
+  const [file, setFile] = useState(readLocal);
   const [page, P] = useState(route),
     [store, B] = useState(initial("nova-store", [0, 1, 2, 3, 4], 0)),
-    [period, H] = useState(initial("nova-period", [7, 30, 90], 30)),
+    [period, H] = useState(initial("nova-period", data.periods, 30)),
     [dark, D] = useState(read("theme") === "dark"),
     [step, G] = useState(read("seen") ? -1 : 0);
-  const v = data.views[store + "-" + period],
+  const v = data.views[store + "-" + period] ?? data.views[store + "-30"],
     props = { data, v };
   useEffect(() => {
     const change = () => {
@@ -149,7 +151,7 @@ function App({ data }: { data: Data }) {
               key={s}
               aria-current={page === i ? "page" : undefined}
             >
-              <Icon i={i === 8 ? 10 : i === 9 ? 23 : i} />
+              <Icon i={i === 8 ? 18 : i === 9 ? 23 : i} />
               {s}
             </a>
           ))}
@@ -157,7 +159,7 @@ function App({ data }: { data: Data }) {
       </aside>
       <main>
         <header className="bar">
-          <span className="badge">{t.demo}</span>
+          <span className="badge">{page === 8 ? t.fileSource : t.demo}</span>
           <small>{date(data.end)}</small>
           <select
             aria-label={t.branch}
@@ -174,13 +176,13 @@ function App({ data }: { data: Data }) {
           </select>
           <select
             aria-label={t.period}
-            value={page === 9 ? 30 : period}
-            disabled={page === 9}
+            value={page === 9 ? 30 : v.period}
+            disabled={page === 9 || page === 8}
             onChange={(e) => H(+e.target.value)}
           >
-            {[7, 30, 90].map((x) => (
-              <option key={x} value={x}>
-                {n(x)} {t.day}
+            {data.periods.map((x, i) => (
+              <option key={x} value={x} disabled={!data.views[store + "-" + x]}>
+                {t.range.split("/")[i]}
               </option>
             ))}
           </select>
@@ -223,13 +225,21 @@ function App({ data }: { data: Data }) {
           <Tour />
         </header>
         <article key={[page, store, period].join("-")}>
+          {!v.comparable && [0, 1, 6].includes(page) && (
+            <small>{t.missing}</small>
+          )}
           {page === 0 ? (
             <>
               <Figures v={v} />
               <Brief {...props} />
+              <Alerts {...props} />
               <Actions {...props} />
               <Trend {...props} />
             </>
+          ) : page === 8 ? (
+            <Import file={file} setFile={setFile} />
+          ) : page === 6 ? (
+            <Advisor {...props} file={file} />
           ) : page === 9 ? (
             <Manager data={data} v={data.views[store + "-30"]} />
           ) : (
@@ -238,7 +248,7 @@ function App({ data }: { data: Data }) {
         </article>
         <footer>
           {t.updated} · {new Date(data.generated).toLocaleString(locale)} · NOVA
-          V3
+          V3.1
         </footer>
       </main>
     </div>
@@ -248,7 +258,8 @@ const root = createRoot(document.getElementById("root")!);
 fetch("./data.json")
   .then((r) => r.json())
   .then((data) => {
-    if (!data.views?.["0-30"] || !data.en) throw Error();
+    if (!data.views?.["0-30"] || !data.en || !data.periods || !data.audience)
+      throw Error();
     root.render(<App data={data} />);
   })
   .catch(() => root.render(<p role="alert">{t.empty}</p>));

@@ -2,12 +2,13 @@ import type { View } from "./types";
 export function health(v: View) {
   const total = v.products.reduce((s, p) => s + p.capital, 0);
   const risk = v.products.reduce((s, p) => s + p.risk, 0);
-  if (!total || !v.clients.length || v.previous <= 0) return null;
+  if (!total || !v.retentionBase || !v.comparable || v.previous <= 0)
+    return null;
   const parts = [
     40 * Math.max(0, Math.min(1, v.net / v.previous)),
     (30 * v.products.filter((p) => !p.buy).length) / v.products.length,
     20 * (1 - risk / total),
-    (10 * v.clients.filter((c) => !c.churn).length) / v.clients.length,
+    (10 * v.engaged) / v.retentionBase,
   ];
   return { parts, score: Math.round(parts.reduce((a, b) => a + b, 0)) };
 }

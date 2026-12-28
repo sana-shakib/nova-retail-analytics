@@ -1,8 +1,10 @@
+import { Economics, Customers } from "./Insights";
+import { weekday, ratio } from "./decisions";
 import { Center } from "./Center";
 import { useState } from "react";
 import { t, n, pct, exact, english, date, pages } from "./i18n";
-import { Table, Money } from "./ui";
-import { search, breakEven, parseAmount, growth } from "./helpers";
+import { Table, Money, Icon } from "./ui";
+import { growth } from "./helpers";
 import type { Data, View } from "./types";
 export type Props = { data: Data; v: View };
 export function label(data: Data, s: string): string {
@@ -15,47 +17,88 @@ export function label(data: Data, s: string): string {
   return data.en[s] ?? s.replace(/^مشتری /, t.clients.split("/")[0] + " ");
 }
 export function Figures({ v }: { v: View }) {
+  const metrics = [t.sales, t.profit, t.margin, t.avg];
+  const values = [
+    v.net,
+    v.profit,
+    ratio(v.profit, v.net),
+    ratio(v.net, v.orders),
+  ];
+  const before = [
+    v.previous,
+    v.previousProfit,
+    ratio(v.previousProfit, v.previous),
+    ratio(v.previous, v.priorOrders),
+  ];
   return (
-    <div className="grid">
-      {[t.sales, t.profit, t.stock, t.repeat].map((s, i) => (
-        <section key={s}>
-          <small>{s}</small>
-          <strong>
-            {i === 3 ? (
-              pct(v.repeat)
-            ) : (
-              <Money
-                r={
-                  [
-                    v.net,
-                    v.profit,
-                    v.products.reduce((a, p) => a + p.capital, 0),
-                  ][i]
-                }
-              />
-            )}
-          </strong>
-          <small>{t.notes.split("/")[i]}</small>
-        </section>
-      ))}
+    <div className="grid figures">
+      {metrics.map((s, i) => {
+        const x = values[i],
+          b = before[i],
+          delta =
+            v.comparable && x !== null && b !== null ? growth(x, b) : null;
+        return (
+          <section key={s}>
+            <header>
+              <b>{s}</b>
+              <Icon i={[14, 20, 1, 15][i]} />
+            </header>
+            <strong>
+              {x === null ? t.empty : i === 2 ? pct(x) : <Money r={x} />}
+            </strong>
+            <small>
+              {delta !== null ? (
+                <>
+                  <bdi className={delta < 0 ? "negative" : "positive"}>
+                    {delta >= 0 ? "↗ " : "↘ "}
+                    {pct(delta)}
+                  </bdi>{" "}
+                  · {t.before}
+                </>
+              ) : (
+                t.empty
+              )}
+            </small>
+          </section>
+        );
+      })}
     </div>
   );
 }
 export function Trend({ v, data }: Props) {
+  const width = v.period > 365 ? 30 : v.period > 90 ? 7 : 1;
+  const bins = Math.ceil(v.period / width);
   const [profit, set] = useState(false),
-    [at, A] = useState(v.period - 1);
-  const rows = profit
-    ? [v.profitTrend, v.previousProfitTrend]
-    : [v.trend, v.previousTrend];
+    [at, A] = useState(bins - 1);
+  function bucket(values: number[]) {
+    return Array.from({ length: bins }, (_, i) =>
+      values
+        .slice(
+          Math.floor((i * v.period) / bins),
+          Math.floor(((i + 1) * v.period) / bins),
+        )
+        .reduce((a, b) => a + b, 0),
+    );
+  }
+  const rows = (
+    profit ? [v.profitTrend, v.previousProfitTrend] : [v.trend, v.previousTrend]
+  )
+    .slice(0, v.comparable ? 2 : 1)
+    .map(bucket);
+  const day = (i: number) =>
+    date(
+      new Date(
+        Date.parse(data.end) - (v.period - 1 - i) * 86400000,
+      ).toISOString(),
+    );
   const lo = Math.min(0, ...rows.flat()),
     hi = Math.max(1, ...rows.flat()),
-    x = (i: number) =>
-      10 + (580 * (english ? i : v.period - 1 - i)) / (v.period - 1),
+    x = (i: number) => 10 + (580 * (english ? i : bins - 1 - i)) / (bins - 1),
     y = (z: number) => 155 - (140 * (z - lo)) / (hi - lo);
   return (
     <section>
       <header>
-        <h2>{t.trend}</h2>
+        <h2>{width === 1 ? t.trend : t.bucket + " · " + n(bins)}</h2>
         {[t.sales, t.profit].map((s, i) => (
           <button
             key={i}
@@ -72,7 +115,15 @@ export function Trend({ v, data }: Props) {
         onPointerMove={(e) => {
           const box = e.currentTarget.getBoundingClientRect(),
             r = (e.clientX - box.left) / box.width;
-          A(Math.round((english ? r : 1 - r) * (v.period - 1)));
+          A(
+            Math.max(
+              0,
+              Math.min(
+                bins - 1,
+                Math.round((english ? r : 1 - r) * (bins - 1)),
+              ),
+            ),
+          );
         }}
       >
         {[15, 50, 85, 120, 155].map((h) => (
@@ -91,22 +142,24 @@ export function Trend({ v, data }: Props) {
         <circle r="5" cx={x(at)} cy={y(rows[0][at])} fill="var(--accent)" />
       </svg>
       <header>
-        {date(
-          new Date(
-            Date.parse(data.end) - (v.period - 1 - at) * 86400000,
-          ).toISOString(),
-        )}
+        {day(Math.floor((at * v.period) / bins))}
+        {width > 1 && " – " + day(Math.floor(((at + 1) * v.period) / bins) - 1)}
         {t.current}
         <Money r={rows[0][at]} />
-        {t.before}
-        <Money r={rows[1][at]} />
+        {v.comparable && (
+          <>
+            {t.before}
+            <Money r={rows[1][at]} />
+          </>
+        )}
       </header>
+      {v.comparable && <small>{t.compareNote}</small>}
       <input
         className="range"
         type="range"
         aria-label={t.day}
         min={0}
-        max={v.period - 1}
+        max={bins - 1}
         value={at}
         onChange={(e) => A(+e.target.value)}
       />
@@ -117,32 +170,35 @@ export function Reports({ data, v, page }: Props & { page: number }) {
   const l = (s: string) => label(data, s),
     yn = (b: boolean) => (b ? t.yes : t.no),
     f = v.forecast;
-  const [fixed, F] = useState(""),
-    [variable, V] = useState(""),
-    [q, Q] = useState("");
-  const even = breakEven(
-    v.net,
-    v.profit,
-    parseAmount(fixed),
-    parseAmount(variable),
-  );
-  const network = Object.values(data.views).filter((x) => x.period === 30);
   const movement = [...v.products].sort(
     (a, b) => Math.abs(b.net - b.previous) - Math.abs(a.net - a.previous),
   )[0];
   const stores = Object.values(data.views)
     .filter((x) => x.period === v.period)
     .sort((a, b) => b.profit - a.profit);
+  const sameDay = weekday(data.views[v.store + "-90"].trend);
+  const networkNet = stores.reduce((s, x) => s + x.net, 0),
+    networkProfit = stores.reduce((s, x) => s + x.profit, 0);
   const branches = (
     <Table
       title={t.branch}
-      cols={[t.branch, t.sales, t.profit, t.before + " · " + t.profit, "%"]}
+      cols={[
+        t.branch,
+        t.sales,
+        t.profit,
+        t.margin,
+        t.orders,
+        t.before + " · " + t.profit,
+        "%",
+      ]}
       rows={stores.map((x) => [
         l(x.branch),
         x.net,
         x.profit,
-        x.previousProfit,
-        pct(growth(x.profit, x.previousProfit)),
+        pct(ratio(x.profit, x.net)),
+        n(x.orders),
+        x.comparable ? x.previousProfit : t.empty,
+        x.comparable ? pct(growth(x.profit, x.previousProfit)) : t.empty,
       ])}
     />
   );
@@ -180,6 +236,12 @@ export function Reports({ data, v, page }: Props & { page: number }) {
       ))}
     </header>
   );
+  if (page === 1)
+    filtered.sort(
+      (a, b) =>
+        (ratio(a.profit, a.net) ?? Infinity) -
+        (ratio(b.profit, b.net) ?? Infinity),
+    );
   const products = filtered.map((p) => [l(p.name), l(p.category), p.brand]);
   const headers = [t.product, t.category, t.brand];
   switch (page) {
@@ -188,22 +250,68 @@ export function Reports({ data, v, page }: Props & { page: number }) {
         <>
           <Figures v={v} />
           <Trend v={v} data={data} />
-          {movement && (
+          {movement && v.comparable && (
             <section>
               {t.cause} · {l(movement.name)}{" "}
               <Money r={movement.net - movement.previous} />
             </section>
           )}
+          <Economics v={v} />
+          {sameDay && (
+            <section>
+              <h2>{t.weekday}</h2>
+              <header>
+                <Money r={sameDay.today} />
+                <Money r={sameDay.typical} />
+                <bdi>{pct(sameDay.change)}</bdi>
+              </header>
+              <small>{t.threshold}</small>
+            </section>
+          )}
+          <section>
+            <header>
+              <h2>
+                {t.networkAll} · {n(stores.length)}
+              </h2>
+              <span>
+                {t.sales} <Money r={networkNet} />
+              </span>
+              <span>
+                {t.profit} <Money r={networkProfit} />
+              </span>
+              <b>
+                {t.margin} {pct(ratio(networkProfit, networkNet))}
+              </b>
+            </header>
+          </section>
           {branches}
+          <small>{t.marginHelp}</small>
           {filters}
           <Table
             title={t.product}
-            cols={[...headers, t.sales, t.before, t.profit]}
+            cols={[
+              t.product,
+              t.margin,
+              t.sales,
+              t.profit,
+              t.units,
+              t.discounts,
+              t.returns,
+              t.before,
+              t.category,
+              t.brand,
+            ]}
             rows={filtered.map((p, i) => [
-              ...products[i],
+              l(p.name),
+              pct(ratio(p.profit, p.net)),
               p.net,
-              p.previous,
               p.profit,
+              n(p.volume),
+              p.discounts,
+              p.refunds,
+              v.comparable ? p.previous : t.empty,
+              l(p.category),
+              p.brand,
             ])}
           />
         </>
@@ -252,21 +360,7 @@ export function Reports({ data, v, page }: Props & { page: number }) {
     case 3:
       return (
         <>
-          <section>{t.message}</section>
-          <Table
-            title={pages[3]}
-            cols={[...t.clients.split("/"), t.sales]}
-            rows={v.clients.map((c) => [
-              l(c.name),
-              l(c.segment),
-              n(c.count),
-              n(c.last),
-              n(c.gap),
-              yn(c.churn),
-              yn(c.consent),
-              c.amount,
-            ])}
-          />
+          <Customers data={data} v={v} />
           <Table
             title={t.pairs.split("/")[0]}
             cols={t.pairs.split("/")}
@@ -307,49 +401,7 @@ export function Reports({ data, v, page }: Props & { page: number }) {
           />
         </>
       ) : (
-        t.empty
-      );
-    case 6:
-      return (
-        <section>
-          <input
-            placeholder={t.search}
-            aria-label={t.search}
-            value={q}
-            onChange={(e) => Q(e.target.value)}
-          />
-          {q && (
-            <strong>
-              {search(
-                q,
-                [
-                  exact(v.products.reduce((a, p) => a + p.risk, 0)),
-                  n(v.products.reduce((a, p) => a + p.buy, 0)),
-                  exact(v.net),
-                  exact(v.profit),
-                  n(v.clients.filter((c) => c.churn).length),
-                  f ? exact(f.value) : t.empty,
-                ],
-                t,
-              )}
-            </strong>
-          )}
-          {[
-            t.risk,
-            t.order,
-            t.sales,
-            t.profit,
-            t.clients.split("/")[5],
-            t.forecast,
-          ].map((s, i) => (
-            <button
-              key={s}
-              onClick={() => Q(t.faq.split("/")[i].split(" ")[0])}
-            >
-              {s}
-            </button>
-          ))}
-        </section>
+        <section>{t.forecastHelp}</section>
       );
     case 7:
       return (
@@ -365,35 +417,6 @@ export function Reports({ data, v, page }: Props & { page: number }) {
             <p key={s}>{s}</p>
           ))}
         </section>
-      );
-    case 8:
-      return (
-        <>
-          <section>
-            {t.network} ·{" "}
-            {pct(
-              growth(
-                network.reduce((s, x) => s + x.profit, 0),
-                network.reduce((s, x) => s + x.previousProfit, 0),
-              ),
-            )}
-          </section>
-          {branches}
-          <section>
-            <h2>{t.even}</h2>
-            <header>
-              <label>
-                {t.fixed}
-                <input value={fixed} onChange={(e) => F(e.target.value)} />
-              </label>
-              <label>
-                {t.variable}
-                <input value={variable} onChange={(e) => V(e.target.value)} />
-              </label>
-            </header>
-            <strong>{even ? exact(even * 10) : t.empty}</strong>
-          </section>
-        </>
       );
   }
 }

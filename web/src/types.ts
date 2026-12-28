@@ -1,4 +1,7 @@
 export type Product = {
+  volume: number;
+  refunds: number;
+  discounts: number;
   name: string;
   brand: string;
   category: string;
@@ -34,6 +37,18 @@ export type Client = {
   churn: boolean;
 };
 export type View = {
+  comparable: boolean;
+  orders: number;
+  priorOrders: number;
+  buyers: number;
+  new: number;
+  returned: number;
+  refunds: number;
+  discounts: number;
+  entry: number[];
+  channels: { visits: number; orders: number; sales: number }[];
+  retentionBase: number;
+  engaged: number;
   branch: string;
   store: number;
   previousProfit: number;
@@ -46,7 +61,6 @@ export type View = {
   profit: number;
   trend: number[];
   products: Product[];
-  clients: Client[];
   repeat: number | null;
   pairs: { names: string; stats: number[] }[];
   campaign: { name: string; item: string; cost: number; sales: number };
@@ -67,6 +81,9 @@ export type View = {
   }[];
 };
 export type Data = {
+  periods: number[];
+  audience: Record<string, Audience>;
+  advisor?: { model: string; plans: Record<string, string[]> };
   campaigns: Omit<
     import("./campaign").Campaign,
     "name" | "text" | "audience"
@@ -83,3 +100,13 @@ export type Data = {
   generated: string;
   views: Record<string, View>;
 };
+export type Group = {
+  size: number;
+  orders: number;
+  revenue: number;
+  returned: number;
+  median: number | null;
+  back: number;
+  base: number;
+};
+export type Audience = { groups: Group[]; exit: number[] };

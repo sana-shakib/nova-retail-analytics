@@ -1,4 +1,4 @@
-# NOVA Retail Analytics · 3.0.0
+# NOVA Retail Analytics · 3.1.0
 
 [فارسی](README.fa.md) · [Published demo](https://sana-shakib.github.io/nova-retail-analytics/#0) · [Security notes](SECURITY.md)
 
@@ -9,6 +9,10 @@ A cosmetics retailer has to decide what to reorder, which stock to move and wher
 [Mobile screenshot](docs/images/en-mobile.png) · [Persian desktop](docs/images/fa-desktop.png) · [Persian mobile](docs/images/fa-mobile.png)
 
 ## Features
+
+Nine reporting windows from 7 days to 24 calendar months. Inspect product margins and sales drivers, compare same-weekday sales, and explore anonymous customer segments. [Manager notes](docs/decisions.md) · [Advisor](https://sana-shakib.github.io/nova-retail-analytics/#6) · [Private import](https://sana-shakib.github.io/nova-retail-analytics/#8)
+
+GitHub Actions runs Qwen2.5 1.5B Instruct on the runner to rank a constrained list of interventions for synthetic 30-day summaries. For the optional local model step run `bash advisor/build.sh` after generating data and before building the web app. This downloads a checksum-pinned model (1.12 GB). If unavailable the site retains deterministic analysis. Interactive questions use local rules. CSV summaries and product names remain in browser storage until cleared. No raw buyer or invoice IDs are stored.
 
 - Five branches, Persian and English, light and dark themes, searchable tables and CSV export.
 - Daily priorities, inventory transfers, buyer segments, basket pairs and four competing forecasts.

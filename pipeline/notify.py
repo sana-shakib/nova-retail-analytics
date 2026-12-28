@@ -23,7 +23,8 @@ def report(data):
         if v["period"] != 30:
             continue
         name = v["branch"]
-        churn += sum(c["churn"] for c in v["clients"])
+        panel = data["audience"][str(v["store"])]
+        churn += panel["groups"][1]["size"]
         for a in v["actions"]:
             low = a["kind"] == "کمبود"
             add(a["kind"], a["due"], a["amount"],

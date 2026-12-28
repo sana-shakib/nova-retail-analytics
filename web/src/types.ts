@@ -52,6 +52,14 @@ export type View = {
   engaged: number;
   branch: string;
   store: number;
+  netProfit: number;
+  previousNetProfit: number | null;
+  netProfitTrend: number[];
+  previousNetProfitTrend: number[];
+  expenses: Record<
+    "rent" | "payroll" | "operations" | "interest" | "marketing" | "tax",
+    number
+  >;
   previousProfit: number;
   profitTrend: number[];
   previousTrend: number[];

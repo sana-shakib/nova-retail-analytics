@@ -17,12 +17,12 @@ export function label(data: Data, s: string): string {
   return data.en[s] ?? s.replace(/^مشتری /, t.clients.split("/")[0] + " ");
 }
 export function Figures({ v }: { v: View }) {
-  const metrics = [t.sales, t.profit, t.margin, t.grossSales];
-  const values = [v.net, v.profit, ratio(v.profit, v.net), v.grossSales];
+  const metrics = [t.sales, t.netProfit, t.profit, t.grossSales];
+  const values = [v.net, v.netProfit, v.profit, v.grossSales];
   const before = [
     v.previous,
+    v.previousNetProfit,
     v.previousProfit,
-    ratio(v.previousProfit, v.previous),
     v.previousGrossSales,
   ];
   return (
@@ -39,9 +39,7 @@ export function Figures({ v }: { v: View }) {
                 <b>{s}</b>
                 <Icon i={[14, 20, 1, 15][i]} />
               </header>
-              <strong>
-                {x === null ? t.empty : i === 2 ? pct(x) : <Money r={x} />}
-              </strong>
+              <strong>{x === null ? t.empty : <Money r={x} />}</strong>
               <small>
                 {delta !== null ? (
                   <>
@@ -69,6 +67,8 @@ export function Figures({ v }: { v: View }) {
             t.sales,
             t.cogs,
             t.profit,
+            ...t.expenseTypes.split("/"),
+            t.netProfit,
           ].map((key, i) => (
             <div key={key}>
               <dt>{key}</dt>
@@ -81,12 +81,23 @@ export function Figures({ v }: { v: View }) {
                     v.net,
                     v.net - v.profit,
                     v.profit,
+                    v.expenses.rent,
+                    v.expenses.payroll,
+                    v.expenses.operations,
+                    v.expenses.interest,
+                    v.expenses.marketing,
+                    v.expenses.tax,
+                    v.netProfit,
                   ][i],
                 )}
               </dd>
             </div>
           ))}
         </dl>
+        <p>
+          {t.margin} {pct(ratio(v.profit, v.net))} · {t.netMargin}{" "}
+          {pct(ratio(v.netProfit, v.net))}
+        </p>
         <small>{t.profitNote}</small>
       </details>
     </>
@@ -95,7 +106,7 @@ export function Figures({ v }: { v: View }) {
 export function Trend({ v, data }: Props) {
   const width = v.period > 365 ? 30 : v.period > 90 ? 7 : 1;
   const bins = Math.ceil(v.period / width);
-  const [profit, set] = useState(false),
+  const [metric, set] = useState(3),
     [at, A] = useState(bins - 1);
   function bucket(values: number[]) {
     return Array.from({ length: bins }, (_, i) =>
@@ -107,10 +118,15 @@ export function Trend({ v, data }: Props) {
         .reduce((a, b) => a + b, 0),
     );
   }
-  const rows = (
-    profit ? [v.profitTrend, v.previousProfitTrend] : [v.trend, v.previousTrend]
-  )
-    .slice(0, v.comparable ? 2 : 1)
+  const labels = [t.sales, t.profit, t.netProfit, t.compareProfits];
+  const compare = metric === 3;
+  const rows = [
+    [v.trend, v.previousTrend],
+    [v.profitTrend, v.previousProfitTrend],
+    [v.netProfitTrend, v.previousNetProfitTrend],
+    [v.profitTrend, v.netProfitTrend],
+  ][metric]
+    .slice(0, compare || v.comparable ? 2 : 1)
     .map(bucket);
   const day = (i: number) =>
     date(
@@ -126,18 +142,16 @@ export function Trend({ v, data }: Props) {
     <section>
       <header>
         <h2>{width === 1 ? t.trend : t.bucket + " · " + n(bins)}</h2>
-        {[t.sales, t.profit].map((s, i) => (
-          <button
-            key={i}
-            aria-pressed={profit === !!i}
-            onClick={() => set(!!i)}
-          >
+        {labels.map((s, i) => (
+          <button key={i} aria-pressed={metric === i} onClick={() => set(i)}>
             {s}
           </button>
         ))}
       </header>
       <svg
         className="chart"
+        role="img"
+        aria-label={labels[metric]}
         viewBox="0 0 600 170"
         onPointerMove={(e) => {
           const box = e.currentTarget.getBoundingClientRect(),
@@ -156,6 +170,13 @@ export function Trend({ v, data }: Props) {
         {[15, 50, 85, 120, 155].map((h) => (
           <path key={h} d={"M10 " + h + "h580"} stroke="var(--line)" />
         ))}
+        {lo < 0 && (
+          <path
+            d={"M10 " + y(0) + "h580"}
+            stroke="var(--warn)"
+            strokeDasharray="2 3"
+          />
+        )}
         {rows.map((row, j) => (
           <polyline
             key={j}
@@ -171,16 +192,18 @@ export function Trend({ v, data }: Props) {
       <header>
         {day(Math.floor((at * v.period) / bins))}
         {width > 1 && " – " + day(Math.floor(((at + 1) * v.period) / bins) - 1)}
-        {t.current}
+        <span className="series">{compare ? t.profit : t.current}</span>
         <Money r={rows[0][at]} />
-        {v.comparable && (
+        {(compare || v.comparable) && (
           <>
-            {t.before}
+            <span className="series prior">
+              {compare ? t.netProfit : t.before}
+            </span>
             <Money r={rows[1][at]} />
           </>
         )}
       </header>
-      {v.comparable && <small>{t.compareNote}</small>}
+      {!compare && v.comparable && <small>{t.compareNote}</small>}
       <input
         className="range"
         type="range"
@@ -213,6 +236,7 @@ export function Reports({ data, v, page }: Props & { page: number }) {
         t.branch,
         t.sales,
         t.profit,
+        t.netProfit,
         t.margin,
         t.orders,
         t.before + " · " + t.profit,
@@ -222,6 +246,7 @@ export function Reports({ data, v, page }: Props & { page: number }) {
         l(x.branch),
         x.net,
         x.profit,
+        x.netProfit,
         pct(ratio(x.profit, x.net)),
         n(x.orders),
         x.comparable ? x.previousProfit : t.empty,
@@ -306,6 +331,10 @@ export function Reports({ data, v, page }: Props & { page: number }) {
               <span>
                 {t.profit} <Money r={networkProfit} />
               </span>
+              <b>
+                {t.netProfit}{" "}
+                <Money r={stores.reduce((s, x) => s + x.netProfit, 0)} />
+              </b>
               <b>
                 {t.margin} {pct(ratio(networkProfit, networkNet))}
               </b>

@@ -189,8 +189,8 @@
   "monthRows": "Sales file by Gregorian month",
   "coverage": "Groups use only available history ending on the last date in the file, up to 24 months.",
   "grossSales": "Gross sales",
-  "bridge": "How net sales are calculated · Gross sales less discounts and refunds",
-  "profitNote": "Gross profit is net sales less cost of goods sold, before rent, wages and taxes.",
+  "bridge": "Gross sales to net profit · Demo expense breakdown",
+  "profitNote": "Gross profit is net sales less cost of goods sold. Net profit deducts simulated branch and campaign expenses plus an illustrative 20% tax on each positive daily pretax result. This is not a tax filing calculation.",
   "cogs": "Cost of goods sold",
   "check": "Last period · trained and selected on earlier data",
   "checkLabels": "Backtest estimate/Actual net sales/Absolute error",
@@ -200,5 +200,9 @@
   "impossible": "No positive unit margin",
   "ledger": "Gross sales template",
   "badHeader": "Choose a UTF-8 CSV with the exact headers of a template.",
-  "badLine": "Check the date, invoice IDs and whole amounts. Discounts plus refunds cannot exceed gross sales."
+  "badLine": "Check the date, invoice IDs and whole amounts. Discounts plus refunds cannot exceed gross sales.",
+  "netProfit": "Net profit",
+  "netMargin": "Net margin",
+  "compareProfits": "Compare profits",
+  "expenseTypes": "Rent/Payroll/Operating costs/Interest/Campaign/Tax"
 }

@@ -101,6 +101,11 @@ def test_five_branch_reports(monkeypatch):
     data = build.build(date(2026, 3, 21))
     assert len(data["views"]) == 5 * len(data["periods"])
     for v in data["views"].values():
+        assert v["netProfit"] == sum(v["netProfitTrend"]) == v["profit"] - sum(v["expenses"].values())
+        if v["comparable"]:
+            assert v["previousNetProfit"] == sum(v["previousNetProfitTrend"])
+        else:
+            assert v["previousNetProfit"] is None
         assert v["grossSales"] == v["net"] + v["discounts"] + v["refunds"]
         assert v["grossSales"] == sum(p["grossSales"] for p in v["products"])
         assert all(p["net"] == p["grossSales"] - p["discounts"] - p["refunds"] for p in v["products"])
@@ -148,3 +153,15 @@ def test_repeat_distinct_paid_days():
 def test_forecast_last_window_is_blind():
     result = forecast([10]*970 + [20]*30, 30)
     assert result["lastCheck"] == dict(predicted=300, actual=600, method=0)
+
+
+def test_profit_after_expenses_and_daily_tax():
+    from pipeline.finance import after_tax, daily_costs
+    from datetime import timedelta
+    end = date(2026, 1, 8)
+    costs = dict(rent=10, payroll=20, operations=5, interest=3, marketing=2)
+    assert after_tax(140, costs) == (80, 20)
+    assert after_tax(30, costs) == (-10, 0)
+    rows = list(daily_costs(dict(id=0, opened=end-timedelta(days=7)), end,
+                            dict(start=end-timedelta(days=6), cost=200)))
+    assert [r["marketing"] for r in rows] == [0, 200, 0, 0, 0, 0, 0, 0]

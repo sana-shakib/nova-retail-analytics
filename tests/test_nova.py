@@ -99,7 +99,7 @@ def test_five_branch_reports(monkeypatch):
 
     monkeypatch.setattr(build, "forecast", lambda daily, period: None)
     data = build.build(date(2026, 3, 21))
-    assert len(data["views"]) == 15
+    assert len(data["views"]) == 5 * len(data["periods"])
     for v in data["views"].values():
         assert sum(v["trend"]) == v["net"] == sum(p["net"] for p in v["products"])
         assert (

@@ -15,7 +15,9 @@ test("health weights and caps", () => {
       { capital: 100, risk: 50, buy: 3 },
       { capital: 100, risk: 0, buy: 0 },
     ],
-    clients: [{ churn: true }, { churn: false }],
+    retentionBase: 2,
+    engaged: 1,
+    comparable: true,
   };
   assert.deepEqual(health(v), { parts: [40, 15, 15, 5], score: 75 });
   assert.equal(health({ ...v, previous: 0 }), null);

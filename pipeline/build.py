@@ -1,6 +1,6 @@
 import argparse
 import json
-import math
+from .insights import branch_panel, periods, summarize
 from datetime import UTC, date, datetime
 from itertools import permutations
 from pathlib import Path
@@ -10,7 +10,7 @@ import pandas as pd
 from .campaigns import campaigns
 from .catalog import POLICY
 from .data import generate
-from .metrics import basket, customer, forecast, repeat, sale, segment, stock
+from .metrics import basket, forecast, sale, stock
 
 
 def build(end, seed=42):
@@ -30,6 +30,9 @@ def build(end, seed=42):
                 l["qty"],
                 net,
                 profit,
+                refunds.get((o["id"],l["product"]),0),
+                l["discount"],
+                o["channel"]=="برخط",
             ]
         )
     frame = pd.DataFrame(
@@ -42,10 +45,15 @@ def build(end, seed=42):
             "product",
             "qty",
             "net",
-            "profit",
+            "profit","refund","discount","online",
         ],
     )
+    del rows, refunds
+    for name in ("order_lines","orders","payments","feedback","returns","customers"):
+        del data[name]
     result = {}
+    ranges=periods(end)
+    panels={}
     for b in data["branches"]:
         j = b["id"]
         f = frame[frame.branch == j]
@@ -58,7 +66,7 @@ def build(end, seed=42):
         profit_daily = (
             f.groupby("age")
             .profit.sum()
-            .reindex(range(179, -1, -1), fill_value=0)
+            .reindex(range((end - b["opened"]).days, -1, -1), fill_value=0)
             .tolist()
         )
         exposed = {
@@ -72,13 +80,17 @@ def build(end, seed=42):
                 & f.customer.isin(exposed)
             ].net.sum()
         )
-        for h in (7, 30, 90):
+        orders,panels[str(j)],visitors=branch_panel(f,ranges[-1],seed+j)
+        by_product=dict(tuple(f.groupby("product")))
+        for h in ranges:
+            if len(daily)<h:
+                continue
             cur = f[f.age < h]
             prev = f[(f.age >= h) & (f.age < 2 * h)]
             products = []
             for p in data["products"]:
                 i = p["id"]
-                sub = f[f["product"] == i]
+                sub = by_product[i]
                 lots = [
                     ((l["expiry"] - end).days, l["stock"])
                     for l in data["inventory_lots"]
@@ -111,6 +123,9 @@ def build(end, seed=42):
                         profit=int(sub[sub.age < h].profit.sum()),
                         expiry=min(d for d, q in lots),
                         cost=p["cost"],
+                        volume=int(sub[sub.age<h].qty.sum()),
+                        refunds=int(sub[sub.age<h].refund.sum()),
+                        discounts=int(sub[sub.age<h].discount.sum()),
                         lead=lead,
                         pending=pending,
                         supplier=data["suppliers"][p["supplier"]]["name"],
@@ -118,28 +133,6 @@ def build(end, seed=42):
                         net=int(sub[sub.age < h].net.sum()),
                         previous=int(prev[prev["product"] == i].net.sum()),
                     )
-                )
-            clients = []
-            for cid, g in cur.groupby("customer"):
-                c = data["customers"][cid]
-                clients.append(
-                    dict(
-                        name=c["name"],
-                        consent=c["consent"],
-                        **customer(
-                            g.drop_duplicates("invoice").age.tolist(), int(g.net.sum())
-                        ),
-                    )
-                )
-            for key in ("last", "count", "amount"):
-                scores = pd.Series([x[key] for x in clients]).rank(
-                    pct=True, ascending=key != "last"
-                )
-                for x, score in zip(clients, scores):
-                    x[key + "Score"] = math.ceil(score * 5)
-            for x in clients:
-                x["segment"] = segment(
-                    x["lastScore"], x["countScore"], x["amountScore"]
                 )
             sets = {i: set(g.invoice) for i, g in cur.groupby("product")}
             invoice_count = cur.invoice.nunique()
@@ -169,11 +162,15 @@ def build(end, seed=42):
                 previousTrend=daily[-2 * h : -h],
                 trend=daily[-h:],
                 products=products,
-                clients=clients,
-                repeat=repeat(clients),
+                comparable=len(daily)>=2*h,
+                retentionBase=sum(g["size"] for g in panels[str(j)]["groups"]),
+                engaged=sum(panels[str(j)]["groups"][i]["size"] for i in (0,3)),
+                refunds=int(cur.refund.sum()),
+                discounts=int(cur.discount.sum()),
+                **summarize(orders,visitors,h),
                 pairs=sorted(pairs, key=lambda x: -x["stats"][2])[:5],
                 campaign=campaign,
-                forecast=forecast(daily, h),
+                forecast=forecast(daily, h) if h in (7,30,90) else None,
             )
     for key, r in result.items():
         actions = []
@@ -183,7 +180,7 @@ def build(end, seed=42):
                 for t in result.values()
                 if t["period"] == r["period"] and t["branch"] != r["branch"]
             ]
-            spare, branch = max(donors)
+            spare, branch = max(donors, default=(0,""))
             p["transfer"] = min(max(0, spare), p["buy"])
             p["from"] = branch
             if p["risk"]:
@@ -217,7 +214,7 @@ def build(end, seed=42):
             chosen[-1] = next(x for x in actions if x["kind"] != chosen[0]["kind"])
         r["actions"] = chosen
     return dict(
-        campaigns=campaigns(end, seed),
+        periods=ranges, audience=panels, campaigns=campaigns(end, seed),
         en=json.loads(Path(__file__).with_name("en.json").read_text(encoding="utf-8")),
         end=end, generated=datetime.now(UTC).isoformat(), views=result, policy=POLICY
     )

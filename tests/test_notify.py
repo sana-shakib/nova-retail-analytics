@@ -17,9 +17,9 @@ def test_independent(monkeypatch, capsys):
 
 
 def test_drop_and_privacy():
-    v = dict(period=30, branch="A", clients=[dict(name="secret", churn=True)],
+    v = dict(store=0, period=30, branch="A", clients=[dict(name="secret", churn=True)],
              actions=[], previous=100, net=80, previousProfit=50, profit=50)
-    data = dict(views={"0-30": v})
+    data = dict(views={"0-30": v}, audience={"0":{"groups":[{},{"size":1}]}})
     text = notify.report(data)
     assert "افت" in text and "ریزش" in text and "secret" not in text
     v["net"] = 81

@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
-import { health, progress, simulate, sample, parseSales } from "./management";
+import { health, progress, simulate } from "./management";
 import { label, type Props } from "./analytics";
 import { date, n, t, read, save, pct } from "./i18n";
 import { growth, parseAmount } from "./helpers";
-import { Money, download } from "./ui";
+import { Money } from "./ui";
 export function Brief({ v }: Props) {
   const h = health(v);
   return (
@@ -11,7 +11,8 @@ export function Brief({ v }: Props) {
       <header>
         <b>{t.summary}</b>
         <span>
-          {t.change} <bdi>{pct(growth(v.net, v.previous))}</bdi>
+          {t.change}{" "}
+          <bdi>{v.comparable ? pct(growth(v.net, v.previous)) : t.empty}</bdi>
         </span>
         <span>
           {n(v.products.filter((p) => p.buy).length)} {t.count}
@@ -35,8 +36,7 @@ export function Manager({ data, v }: Props) {
   const key = "goal-" + v.store;
   const [goal, G] = useState(read(key) || String(v.previous / 10)),
     [discount, D] = useState("10"),
-    [volume, V] = useState("15"),
-    [file, F] = useState<string | ReturnType<typeof parseSales>>("");
+    [volume, V] = useState("15");
   const target = parseAmount(goal) * 10,
     ratio = progress(v.net, target),
     delta = simulate(
@@ -122,40 +122,6 @@ export function Manager({ data, v }: Props) {
         </header>
         {t.impact}
         <strong>{delta === null ? t.invalid : <Money r={delta} />}</strong>
-      </section>
-      <section>
-        <h2>{t.csv}</h2>
-        {t.csvHelp}
-        <header>
-          <button onClick={() => download("sales.csv", sample)}>
-            {t.template}
-          </button>
-          <input
-            aria-label={t.csv}
-            type="file"
-            accept=".csv"
-            onChange={async (e) => {
-              const f = e.target.files?.[0];
-              if (!f) return;
-              if (f.size > 1e6) return F(t.size);
-              try {
-                F(parseSales(await f.text()));
-              } catch (x) {
-                F(typeof x === "number" ? t.line + " " + n(x) : t.invalid);
-              }
-            }}
-          />
-        </header>
-        <div role="status">
-          {typeof file === "string" ? (
-            file
-          ) : (
-            <>
-              {t.sales} <Money r={file.net} /> · {t.profit}{" "}
-              <Money r={file.profit} />
-            </>
-          )}
-        </div>
       </section>
     </>
   );

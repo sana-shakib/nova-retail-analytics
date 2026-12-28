@@ -17,7 +17,7 @@ def generate(end: date, seed=42):
             "برای مقایسه دوره‌ها باید از افتتاح همه شعب حداقل ۱۸۰ روز گذشته باشد."
         )
     count = len(branches)
-    pool = 1600  # occasional shoppers and a smaller group of frequent buyers
+    pool = 12000  # occasional shoppers and a smaller group of frequent buyers
     customer_count = pool * count
     featured = next(p["id"] for p in products if p["category"] == "مراقبت پوست")
     customers = [
@@ -41,12 +41,13 @@ def generate(end: date, seed=42):
     campaign_exposures = []
     for b in branches:
         j = b["id"]
+        r = random.Random(seed * 100 + j)
         for p in products:
             i = p["id"]
             # Designed scenarios use stock snapshots, independent of the historical ledger.
             close_to_expiry = i in (0, 3)
             low = i in (1, 5, 8, 13)
-            stock_now = 68 if close_to_expiry else 1 if low else r.randint(28, 66)
+            stock_now = 680 if close_to_expiry else 12 if low else r.randint(400, 900)
             for arrival, expiry, stock in [
                 (-(end - b["opened"]).days, -90, 0),
                 (
@@ -54,7 +55,7 @@ def generate(end: date, seed=42):
                     8 if close_to_expiry else 160,
                     stock_now,
                 ),
-                (-5, 300, 42 if close_to_expiry or (j == 2 and low) else 0),
+                (-5, 300, 640 if close_to_expiry or (j == 2 and low) else 0),
             ]:
                 inventory_lots.append(
                     dict(
@@ -81,7 +82,7 @@ def generate(end: date, seed=42):
                         actual=None
                         if pending
                         else placed + D(lead + POLICY["delayDays"] * p["supplier"]),
-                        qty=12,
+                        qty=120,
                     )
                 )
         campaigns.append(
@@ -99,13 +100,14 @@ def generate(end: date, seed=42):
             for c in range(j, customer_count, 2 * count)
             if customers[c]["consent"]
         )
+        cohort_start = len(customers)
         for age in range((end - b["opened"]).days, -1, -1):
             day = end - D(age)
             holiday = (day.month == 3 and 10 <= day.day <= 21) or (
                 day.month == 12 and 15 <= day.day <= 21
             )
             rate = (
-                max(6, 21 - age / 150)
+                max(48, 170 - age / 12)
                 * (1 + 0.06 * (j - 2))
                 * (
                     1
@@ -118,15 +120,26 @@ def generate(end: date, seed=42):
                 rate *= 0.55
             for _ in range(round(rate * r.uniform(0.65, 1.35))):
                 oid = len(orders)
-                customer = j + count * int(pool * r.random() ** 2)
+                # Mix a returning base with first-time and occasional customers.
+                if r.random() < 0.22:
+                    customer = len(customers)
+                    customers.append(dict(id=customer, name=f"مشتری {customer + 1}",
+                                          city=b["city"], consent=r.random()<.6))
+                elif len(customers) > cohort_start and r.random() < 0.18:
+                    # Recent recruits can return and mature into the loyal cohort.
+                    customer = r.randrange(max(cohort_start, len(customers)-4500), len(customers))
+                else:
+                    customer = j + count * int(pool * r.random() ** 1.65)
                 total = 0
                 for i in r.sample(
                     range(len(products) - int(age < 100)), r.choice([1, 2, 2, 3])
                 ):
                     p = products[i]
                     qty = r.choice([1, 1, 2])
-                    price = p["price"]
-                    discount = price * qty // 10 if r.random() < 0.2 else 0
+                    # Synthetic inflation and seasonal promotions, in rials.
+                    price = round(p["price"] * 0.82 ** (age / 365))
+                    cost = round(p["cost"] * 0.84 ** (age / 365))
+                    discount = price * qty // (5 if holiday else 10) if r.random() < (0.45 if holiday else 0.18) else 0
                     amount = price * qty - discount
                     total += amount
                     line = dict(
@@ -135,7 +148,7 @@ def generate(end: date, seed=42):
                         lot=(j * len(products) + i) * 3 + int(age <= 90),
                         qty=qty,
                         price=price,
-                        cost=p["cost"],
+                        cost=cost,
                         discount=discount,
                     )
                     order_lines.append(line)
@@ -155,7 +168,7 @@ def generate(end: date, seed=42):
                         branch=j,
                         customer=customer,
                         date=day,
-                        channel=r.choice(["حضوری", "برخط"]),
+                        channel="برخط" if r.random() < 0.32 else "حضوری",
                         amount=total,
                     )
                 )

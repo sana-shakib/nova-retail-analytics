@@ -1,586 +1,399 @@
+import { Center } from "./Center";
 import { useState } from "react";
-import { n, money as m, growth, breakEven, parseAmount } from "./helpers";
-import { Icon, pct, empty, Table } from "./ui";
-import type { Data, View, Product } from "./types";
-
-const million = (rials: number) => n(rials / 1e7);
-const round = (rials: number) => n(Math.round(rials / 10));
-const byPeriod = (data: Data, h: number) =>
-  Object.values(data.views).filter((x) => x.period === h);
-function Delta({ current, prior }: { current: number; prior: number }) {
-  const value = growth(current, prior);
-  if (value === null) return <small>{empty}</small>;
-  return (
-    <b
-      className={"delta " + (value < 0 ? "negative" : "positive")}
-      aria-label={(value < 0 ? "کاهش " : "رشد ") + pct(Math.abs(value))}
-    >
-      <Icon i={value < 0 ? 21 : 20} />
-      {pct(Math.abs(value))}
-    </b>
-  );
+import { t, n, pct, exact, english, date, pages } from "./i18n";
+import { Table, Money } from "./ui";
+import { search, breakEven, parseAmount, growth } from "./helpers";
+import type { Data, View } from "./types";
+export type Props = { data: Data; v: View };
+export function label(data: Data, s: string): string {
+  if (!english) return s.replace(/\d+/g, (x) => n(+x));
+  if (s.includes(" ← "))
+    return s
+      .split(" ← ")
+      .map((x) => label(data, x))
+      .join(" → ");
+  return data.en[s] ?? s.replace(/^مشتری /, t.clients.split("/")[0] + " ");
 }
-function Spark({ values }: { values: number[] }) {
-  const low = Math.min(...values),
-    range = Math.max(...values) - low || 1;
-  const pts = values
-    .map((y, i) =>
-      [(100 * i) / (values.length - 1), 30 - (27 * (y - low)) / range].join(
-        ",",
-      ),
-    )
-    .join(" ");
+export function Figures({ v }: { v: View }) {
   return (
-    <svg
-      className="spark"
-      viewBox="0 0 100 34"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      <polyline
-        points={pts}
-        fill="none"
-        stroke="currentColor"
-        strokeLinejoin="round"
-        strokeWidth="1.8"
-      />
-    </svg>
-  );
-}
-export function KeyFigures({ v }: { v: View }) {
-  const capital = v.products.reduce((a, x) => a + x.capital, 0);
-  const atRisk = v.products.filter((p) => p.expiry <= 30 && p.risk).length;
-  return (
-    <div className="metrics sales">
-      {[
-        {
-          title: "سود ناخالص",
-          value: v.profit,
-          before: v.previousProfit,
-          icon: 14,
-          values: v.profitTrend,
-        },
-        {
-          title: "فروش خالص",
-          value: v.net,
-          before: v.previous,
-          icon: 15,
-          values: v.trend,
-        },
-        {
-          title: "ارزش موجودی انبار",
-          value: capital,
-          before: null,
-          icon: 2,
-          values: [],
-        },
-      ].map((c) => (
-        <section key={c.title}>
-          <div className="metric-name">
-            <i>
-              <Icon i={c.icon} />
-            </i>
-            {c.title}
-          </div>
-          <strong title={m(c.value)}>
-            {round(c.value)} <em>تومان</em>
+    <div className="grid">
+      {[t.sales, t.profit, t.stock, t.repeat].map((s, i) => (
+        <section key={s}>
+          <small>{s}</small>
+          <strong>
+            {i === 3 ? (
+              pct(v.repeat)
+            ) : (
+              <Money
+                r={
+                  [
+                    v.net,
+                    v.profit,
+                    v.products.reduce((a, p) => a + p.capital, 0),
+                  ][i]
+                }
+              />
+            )}
           </strong>
-          {c.before !== null ? (
-            <div className="detail">
-              <Delta current={c.value} prior={c.before} /> نسبت به دوره قبل
-              <Spark values={c.values} />
-            </div>
-          ) : (
-            <div className="detail">
-              <a href="#2" className="stock-status">
-                <Icon i={9} />
-                {n(atRisk)} کالا در خطر انقضای نزدیک <Icon i={17} />
-              </a>
-            </div>
-          )}
+          <small>{t.notes.split("/")[i]}</small>
         </section>
       ))}
     </div>
   );
 }
-function History({ v, end }: { v: View; end: string }) {
+export function Trend({ v, data }: Props) {
   const [profit, set] = useState(false),
-    [hover, focus] = useState<number | null>(null);
-  const current = profit ? v.profitTrend : v.trend,
-    previous = profit ? v.previousProfitTrend : v.previousTrend;
-  const low = Math.min(0, ...current, ...previous),
-    high = Math.max(0, ...current, ...previous);
-  const step = Math.ceil((high - low) / 4e7) * 1e7 || 1e7;
-  const bottom = Math.floor(low / step) * step;
-  const top = Math.max(bottom + 4 * step, Math.ceil(high / step) * step);
-  const x = (i: number) => (600 * i) / (current.length - 1),
-    y = (value: number) => 172 - (166 * (value - bottom)) / (top - bottom);
-  const day = (i: number) =>
-    new Date(
-      Date.parse(end) - (current.length - i - 1) * 86400000,
-    ).toLocaleDateString("fa-IR", {
-      day: "numeric",
-      month: "short",
-      timeZone: "UTC",
-    });
-  const path = (values: number[]) =>
-    values
-      .map((v, i) =>
-        i === 0
-          ? "M0 " + y(v)
-          : "C" +
-            [
-              (x(i - 1) + x(i)) / 2,
-              y(values[i - 1]),
-              (x(i - 1) + x(i)) / 2,
-              y(v),
-              x(i),
-              y(v),
-            ].join(" "),
-      )
-      .join(" ");
-  const index =
-    hover === null ? current.length - 1 : Math.min(current.length - 1, hover);
+    [at, A] = useState(v.period - 1);
+  const rows = profit
+    ? [v.profitTrend, v.previousProfitTrend]
+    : [v.trend, v.previousTrend];
+  const lo = Math.min(0, ...rows.flat()),
+    hi = Math.max(1, ...rows.flat()),
+    x = (i: number) =>
+      10 + (580 * (english ? i : v.period - 1 - i)) / (v.period - 1),
+    y = (z: number) => 155 - (140 * (z - lo)) / (hi - lo);
   return (
-    <section className="history">
+    <section>
       <header>
-        <h2>
-          روند {profit ? "سود ناخالص" : "فروش"} <em>میلیون تومان</em>
-        </h2>
-        <div className="toggle">
-          {["فروش", "سود"].map((t, i) => (
-            <button
-              key={t}
-              aria-pressed={profit === !!i}
-              onClick={() => set(!!i)}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-      </header>
-      <div className="key">
-        <span>دوره جاری</span>
-        <span>دوره قبل</span>
-      </div>
-      <div className="plot" dir="ltr">
-        <div className="levels">
-          {Array.from({ length: 5 }, (_, i) => (
-            <span key={i}>{million(top - (i * (top - bottom)) / 4)}</span>
-          ))}
-        </div>
-        <div className="area">
-          <svg
-            className="chart"
-            viewBox="0 0 600 180"
-            preserveAspectRatio="none"
-            role="img"
-            aria-label="مقایسه روند روزانه با دوره قبل از چپ به راست"
-          >
-            <defs>
-              <linearGradient id="wash" x1="0" x2="0" y1="0" y2="1">
-                <stop stopColor="currentColor" stopOpacity=".24" />
-                <stop offset="1" stopColor="currentColor" stopOpacity=".015" />
-              </linearGradient>
-            </defs>
-            {[0, 1, 2, 3, 4].map((i) => (
-              <path
-                key={i}
-                d={"M0 " + (6 + i * 41.5) + "H600"}
-                stroke="var(--line)"
-                strokeDasharray="4 4"
-              />
-            ))}
-            <path d={path(current) + " L600 172 H0Z"} fill="url(#wash)" />
-            <path
-              d={path(previous)}
-              stroke="var(--compare)"
-              strokeDasharray="5 6"
-              strokeWidth="2"
-              fill="none"
-              vectorEffect="non-scaling-stroke"
-            />
-            <path
-              d={path(current)}
-              stroke="currentColor"
-              strokeWidth="2.7"
-              fill="none"
-              vectorEffect="non-scaling-stroke"
-            />
-            <path
-              d={"M" + x(index) + " 6V172"}
-              stroke="currentColor"
-              opacity=".5"
-              strokeDasharray="4 4"
-            />
-            <circle
-              cx={x(index)}
-              cy={y(current[index])}
-              r="5"
-              stroke="var(--card)"
-              strokeWidth="2"
-              fill="currentColor"
-            />
-          </svg>
-          <input
-            className="cursor"
-            type="range"
-            min="0"
-            max={current.length - 1}
-            aria-label="جابه‌جایی بین روزها"
-            aria-valuetext={day(index) + "، " + m(current[index])}
-            value={index}
-            onChange={(e) => focus(Number(e.target.value))}
-            onPointerMove={(e) => {
-              const box = e.currentTarget.getBoundingClientRect();
-              focus(
-                Math.max(
-                  0,
-                  Math.round(
-                    ((current.length - 1) * (e.clientX - box.left)) / box.width,
-                  ),
-                ),
-              );
-            }}
-            onPointerLeave={(e) => {
-              if (e.pointerType === "mouse") focus(null);
-            }}
-            onFocus={() => focus(index)}
-            onBlur={() => focus(null)}
-          />
-          {hover !== null && (
-            <div className="tip" dir="rtl" aria-live="polite">
-              <b>{day(index)}</b> · {m(current[index])}
-              <br />
-              دوره قبل · {m(previous[index])}
-            </div>
-          )}
-          <div className="ticks">
-            {Array.from({ length: 5 }, (_, j) => (
-              <span key={j} dir="rtl">
-                {day(Math.round((j * (current.length - 1)) / 4))}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-function Ranking({
-  stores,
-  v,
-  select,
-}: {
-  stores: View[];
-  v: View;
-  select: (id: string) => void;
-}) {
-  const sorted = [...stores].sort((a, b) => b.profit - a.profit);
-  return (
-    <section className="ranking">
-      <header>
-        <h2>سود ناخالص شعب</h2>
-        <a href="#8">
-          توسعه شعب <Icon i={17} />
-        </a>
-      </header>
-      <small>میلیون تومان در {n(v.period)} روز اخیر</small>
-      <div className="ranks">
-        {sorted.map((row) => (
+        <h2>{t.trend}</h2>
+        {[t.sales, t.profit].map((s, i) => (
           <button
-            key={row.store}
-            aria-pressed={row.store === v.store}
-            onClick={() => select(String(row.store))}
-            title={row.branch + " · " + m(row.profit)}
+            key={i}
+            aria-pressed={profit === !!i}
+            onClick={() => set(!!i)}
           >
-            <span>{row.branch}</span>
-            <b>{million(row.profit)}</b>
-            <svg
-              viewBox="0 0 300 7"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <rect width="300" height="7" rx="3.5" fill="var(--track)" />
-              <rect
-                width={
-                  (Math.max(0, row.profit) * 300) /
-                  Math.max(1, sorted[0].profit)
-                }
-                height="7"
-                rx="3.5"
-                fill="currentColor"
-              />
-            </svg>
+            {s}
           </button>
         ))}
-      </div>
+      </header>
+      <svg
+        className="chart"
+        viewBox="0 0 600 170"
+        onPointerMove={(e) => {
+          const box = e.currentTarget.getBoundingClientRect(),
+            r = (e.clientX - box.left) / box.width;
+          A(Math.round((english ? r : 1 - r) * (v.period - 1)));
+        }}
+      >
+        {[15, 50, 85, 120, 155].map((h) => (
+          <path key={h} d={"M10 " + h + "h580"} stroke="var(--line)" />
+        ))}
+        {rows.map((row, j) => (
+          <polyline
+            key={j}
+            points={row.map((z, i) => x(i) + "," + y(z)).join(" ")}
+            stroke={j ? "var(--muted)" : "var(--accent)"}
+            strokeWidth={j ? 1.5 : 3}
+            strokeDasharray={j ? "5 5" : ""}
+            fill="none"
+          />
+        ))}
+        <circle r="5" cx={x(at)} cy={y(rows[0][at])} fill="var(--accent)" />
+      </svg>
+      <header>
+        {date(
+          new Date(
+            Date.parse(data.end) - (v.period - 1 - at) * 86400000,
+          ).toISOString(),
+        )}
+        {t.current}
+        <Money r={rows[0][at]} />
+        {t.before}
+        <Money r={rows[1][at]} />
+      </header>
+      <input
+        className="range"
+        type="range"
+        aria-label={t.day}
+        min={0}
+        max={v.period - 1}
+        value={at}
+        onChange={(e) => A(+e.target.value)}
+      />
     </section>
   );
 }
-export function Charts({
-  data,
-  v,
-  select,
-}: {
-  data: Data;
-  v: View;
-  select: (id: string) => void;
-}) {
-  return (
-    <div className="charts">
-      <History v={v} end={data.end} />
-      <Ranking v={v} stores={byPeriod(data, v.period)} select={select} />
-    </div>
-  );
-}
-export function Catalog({
-  products,
-  inventory = false,
-}: {
-  products: Product[];
-  inventory?: boolean;
-}) {
-  const [category, c] = useState(""),
-    [brand, b] = useState("");
-  const list = products.filter((p) => !category || p.category === category);
-  const rows = list.filter((p) => !brand || p.brand === brand);
-  const total = (key: "net" | "capital" | "profit") =>
-    rows.reduce((a, p) => a + p[key], 0);
-  return (
-    <>
-      <section className="catalog">
-        <header>
-          <h2>{inventory ? "جست‌وجو در انبار" : "عملکرد محصولات"}</h2>
-          <div className="filters">
-            <select
-              aria-label="دسته کالا"
-              value={category}
-              onChange={(e) => {
-                c(e.target.value);
-                b("");
-              }}
-            >
-              <option value="">همه دسته‌ها</option>
-              {[...new Set(products.map((p) => p.category))].map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </select>
-            <select
-              aria-label="برند"
-              value={brand}
-              onChange={(e) => b(e.target.value)}
-            >
-              <option value="">همه برندها</option>
-              {[...new Set(list.map((p) => p.brand))].sort().map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </select>
-          </div>
-        </header>
-        <small>
-          {n(rows.length)} کالا ·{" "}
-          {inventory
-            ? "ارزش موجودی " + m(total("capital"))
-            : "فروش " + m(total("net")) + " · سود ناخالص " + m(total("profit"))}
-        </small>
-      </section>
-      {inventory ? (
-        <Table
-          title="وضعیت کالا"
-          cols={[
-            "کالا",
-            "دسته",
-            "برند",
-            "موجودی",
-            "حد سفارش",
-            "روز پوشش",
-            "نزدیک‌ترین انقضا",
-            "وضعیت",
-          ]}
-          rows={rows.map((p) => [
-            p.name,
-            p.category,
-            p.brand,
-            n(p.units),
-            n(p.point),
-            p.days === null ? empty : n(p.days),
-            n(p.expiry) + " روز",
-            p.idle ? "راکد" : p.buy ? "رو به اتمام" : "کافی",
-          ])}
-        />
-      ) : (
-        <Table
-          title="فروش و سود کالا"
-          cols={[
-            "کالا",
-            "دسته",
-            "برند",
-            "فروش خالص",
-            "تغییر فروش",
-            "سود ناخالص",
-          ]}
-          rows={[...rows]
-            .sort((a, b) => b.profit - a.profit)
-            .map((p) => [
-              p.name,
-              p.category,
-              p.brand,
-              m(p.net),
-              m(p.net - p.previous),
-              m(p.profit),
-            ])}
-        />
-      )}
-      {inventory && (
-        <Table
-          title="ارزش در خطر انقضا"
-          cols={["کالا", "برند", "نزدیک‌ترین انقضا", "بهای در خطر"]}
-          rows={rows
-            .filter((p) => p.risk)
-            .sort((a, b) => a.expiry - b.expiry)
-            .map((p) => [p.name, p.brand, n(p.expiry) + " روز", m(p.risk)])}
-        />
-      )}
-      {inventory && (
-        <>
-          <Table
-            title="پیش‌نویس خرید · بدون ارسال"
-            cols={[
-              "کالا",
-              "نقطه سفارش",
-              "در راه",
-              "خرید پیشنهادی",
-              "بهای خرید",
-              "جایگزین انتقال",
-            ]}
-            rows={rows
-              .filter((p) => p.buy)
-              .map((p) => [
-                p.name,
-                n(p.point),
-                n(p.pending),
-                n(p.buy),
-                m(p.buy * p.cost),
-                p.transfer ? n(p.transfer) + " از " + p.from : "ندارد",
-              ])}
-          />
-          <Table
-            title="زمان تأمین"
-            cols={["کالا", "تأمین‌کننده", "تحویل واقعی", "تأخیر", "فروش دوره"]}
-            rows={rows.map((p) => [
-              p.name,
-              p.supplier,
-              n(p.lead) + " روز",
-              n(p.delay) + " روز",
-              m(p.net),
-            ])}
-          />
-        </>
-      )}
-    </>
-  );
-}
-export function Expansion({ data, v }: { data: Data; v: View }) {
-  const [fixed, setFixed] = useState(""),
-    [variable, setVariable] = useState("");
-  const group = byPeriod(data, 30);
-  const profit = group.reduce((a, s) => a + s.profit, 0),
-    before = group.reduce((a, s) => a + s.previousProfit, 0);
-  const rising = group.filter((s) => s.profit > s.previousProfit);
-  const change = growth(profit, before);
-  const minimum = breakEven(
+export function Reports({ data, v, page }: Props & { page: number }) {
+  const l = (s: string) => label(data, s),
+    yn = (b: boolean) => (b ? t.yes : t.no),
+    f = v.forecast;
+  const [fixed, F] = useState(""),
+    [variable, V] = useState(""),
+    [q, Q] = useState("");
+  const even = breakEven(
     v.net,
     v.profit,
     parseAmount(fixed),
     parseAmount(variable),
   );
-  return (
-    <>
-      <section className="growth">
-        <header>
-          <h2>هدف ماهانه نوا · رشد سود ناخالص</h2>
-          <Delta current={profit} prior={before} />
-        </header>
-        <strong>{m(profit)}</strong>
-        <small>
-          مجموع شبکه در ۳۰ روز اخیر در برابر {m(before)} در ۳۰ روز پیش از آن
-        </small>
-        <p>
-          {change === null
-            ? empty
-            : change > 0
-              ? "سود کل شبکه رشد کرده است."
-              : "سود کل شبکه از دوره پیش بالاتر نرفته است."}{" "}
-          از {n(group.length)} شعبه، {n(rising.length)} شعبه رشد سود داشته‌اند.
-        </p>
-      </section>
-      <Table
-        title={"مقایسه شعب در " + n(v.period) + " روز اخیر"}
-        cols={[
-          "شعبه",
-          "فروش خالص",
-          "سود ناخالص",
-          "سود دوره قبل",
-          "رشد سود",
-          "سهم سود از فروش",
-        ]}
-        rows={byPeriod(data, v.period)
-          .sort((a, b) => b.profit - a.profit)
-          .map((x) => {
-            const g = growth(x.profit, x.previousProfit);
-            return [
-              x.branch,
-              m(x.net),
-              m(x.profit),
-              m(x.previousProfit),
-              g === null ? empty : pct(g),
-              x.net ? pct(x.profit / x.net) : empty,
-            ];
-          })}
-      />
-      <section className="scenario">
-        <h2>برآورد فروش سربه‌سر شعبه جدید</h2>
-        <p>
-          اگر ترکیب کالا و قیمت‌ها مانند {v.branch} باشد، سهم سود ناخالص از فروش
-          در این بازه {v.net ? pct(v.profit / v.net) : empty} است. هزینه‌ها را
-          وارد کنید تا حداقل فروش ماهانه لازم برای پوشش آن‌ها برآورد شود.
-        </p>
-        <div className="fields">
-          <label>
-            هزینه ثابت ماهانه به تومان
-            <input
-              inputMode="numeric"
-              value={fixed}
-              onChange={(e) => setFixed(e.target.value)}
-              placeholder="اجاره، حقوق و سایر هزینه‌های ثابت"
-            />
-          </label>
-          <label>
-            هزینه متغیر به درصد فروش
-            <input
-              inputMode="decimal"
-              value={variable}
-              onChange={(e) => setVariable(e.target.value)}
-              placeholder="مثلاً کارمزد و ارسال، بدون بهای خرید"
-            />
-          </label>
-        </div>
-        <output aria-live="polite">
-          {!fixed || !variable
-            ? "هر دو هزینه را وارد کنید."
-            : minimum !== null
-              ? "فروش ماهانه لازم حدود " + n(minimum) + " تومان است."
-              : parseAmount(fixed) > 0 && parseAmount(variable) >= 0
-                ? "با این هزینه‌های متغیر، سود ناخالص کافی نیست."
-                : "مبلغ مثبت و درصد معتبر وارد کنید."}
-        </output>
-        <small>
-          هزینه راه‌اندازی و بازگشت سرمایه در این محاسبه نیست. این برآورد با
-          داده نمایشی به‌تنهایی مبنای افتتاح شعبه نیست. اطلاعات واردشده ارسال
-          نمی‌شود.
-        </small>
-      </section>
-    </>
+  const network = Object.values(data.views).filter((x) => x.period === 30);
+  const movement = [...v.products].sort(
+    (a, b) => Math.abs(b.net - b.previous) - Math.abs(a.net - a.previous),
+  )[0];
+  const stores = Object.values(data.views)
+    .filter((x) => x.period === v.period)
+    .sort((a, b) => b.profit - a.profit);
+  const branches = (
+    <Table
+      title={t.branch}
+      cols={[t.branch, t.sales, t.profit, t.before + " · " + t.profit, "%"]}
+      rows={stores.map((x) => [
+        l(x.branch),
+        x.net,
+        x.profit,
+        x.previousProfit,
+        pct(growth(x.profit, x.previousProfit)),
+      ])}
+    />
   );
+  const [category, C] = useState(""),
+    [brand, B] = useState("");
+  const options = v.products.filter(
+    (p) => !category || p.category === category,
+  );
+  const filtered = options.filter((p) => !brand || p.brand === brand);
+  const filters = (
+    <header>
+      {(
+        [
+          ["category", category, C, v.products],
+          ["brand", brand, B, options],
+        ] as const
+      ).map(([k, value, set, items]) => (
+        <label key={k}>
+          {t[k]}
+          <select
+            value={value}
+            onChange={(e) => {
+              set(e.target.value);
+              if (k === "category") B("");
+            }}
+          >
+            <option value="">{t.every}</option>
+            {[...new Set(items.map((p) => p[k]))].map((x) => (
+              <option key={x} value={x}>
+                {l(x)}
+              </option>
+            ))}
+          </select>
+        </label>
+      ))}
+    </header>
+  );
+  const products = filtered.map((p) => [l(p.name), l(p.category), p.brand]);
+  const headers = [t.product, t.category, t.brand];
+  switch (page) {
+    case 1:
+      return (
+        <>
+          <Figures v={v} />
+          <Trend v={v} data={data} />
+          {movement && (
+            <section>
+              {t.cause} · {l(movement.name)}{" "}
+              <Money r={movement.net - movement.previous} />
+            </section>
+          )}
+          {branches}
+          {filters}
+          <Table
+            title={t.product}
+            cols={[...headers, t.sales, t.before, t.profit]}
+            rows={filtered.map((p, i) => [
+              ...products[i],
+              p.net,
+              p.previous,
+              p.profit,
+            ])}
+          />
+        </>
+      );
+    case 2:
+      return (
+        <>
+          {filters}
+          <Table
+            title={pages[2]}
+            cols={[
+              ...headers,
+              ...t.inventory.split("/"),
+              t.stock,
+              t.risk,
+              t.lost,
+            ]}
+            rows={filtered.map((p, i) => [
+              ...products[i],
+              ...[p.units, p.days, p.point, p.buy, p.pending, p.expiry].map(n),
+              yn(p.idle),
+              p.capital,
+              p.risk,
+              p.lost,
+            ])}
+          />
+          <Table
+            title={t.order}
+            cols={[
+              t.product,
+              t.inventory.split("/")[3],
+              ...t.supply.split("/"),
+            ]}
+            rows={filtered.map((p) => [
+              l(p.name),
+              n(p.buy),
+              l(p.supplier),
+              n(p.lead),
+              n(p.delay),
+              p.transfer ? l(p.from) : "–",
+              n(p.transfer),
+            ])}
+          />
+        </>
+      );
+    case 3:
+      return (
+        <>
+          <section>{t.message}</section>
+          <Table
+            title={pages[3]}
+            cols={[...t.clients.split("/"), t.sales]}
+            rows={v.clients.map((c) => [
+              l(c.name),
+              l(c.segment),
+              n(c.count),
+              n(c.last),
+              n(c.gap),
+              yn(c.churn),
+              yn(c.consent),
+              c.amount,
+            ])}
+          />
+          <Table
+            title={t.pairs.split("/")[0]}
+            cols={t.pairs.split("/")}
+            rows={v.pairs.map((p) => [
+              l(p.names),
+              pct(p.stats[0]),
+              pct(p.stats[1]),
+              n(p.stats[2]),
+            ])}
+          />
+        </>
+      );
+    case 4:
+      return <Center data={data} v={v} />;
+    case 5:
+      return f ? (
+        <>
+          <section>
+            <h2>
+              {t.forecast} · {n(v.period)} {t.day}
+            </h2>
+            <strong>
+              <Money r={f.value} />
+            </strong>
+            <Money r={f.low} /> – <Money r={f.high} />
+            <p>
+              {t.methods.split("/")[f.best]} · {pct(f.errors[f.best])}
+            </p>
+            <p>
+              {t.accuracy} · {n(f.errors[f.best] * 100)}
+            </p>
+            {t.error} ({n(f.checks)})
+          </section>
+          <Table
+            title={pages[5]}
+            cols={[pages[5], "%"]}
+            rows={f.errors.map((e, i) => [t.methods.split("/")[i], pct(e)])}
+          />
+        </>
+      ) : (
+        t.empty
+      );
+    case 6:
+      return (
+        <section>
+          <input
+            placeholder={t.search}
+            aria-label={t.search}
+            value={q}
+            onChange={(e) => Q(e.target.value)}
+          />
+          {q && (
+            <strong>
+              {search(
+                q,
+                [
+                  exact(v.products.reduce((a, p) => a + p.risk, 0)),
+                  n(v.products.reduce((a, p) => a + p.buy, 0)),
+                  exact(v.net),
+                  exact(v.profit),
+                  n(v.clients.filter((c) => c.churn).length),
+                  f ? exact(f.value) : t.empty,
+                ],
+                t,
+              )}
+            </strong>
+          )}
+          {[
+            t.risk,
+            t.order,
+            t.sales,
+            t.profit,
+            t.clients.split("/")[5],
+            t.forecast,
+          ].map((s, i) => (
+            <button
+              key={s}
+              onClick={() => Q(t.faq.split("/")[i].split(" ")[0])}
+            >
+              {s}
+            </button>
+          ))}
+        </section>
+      );
+    case 7:
+      return (
+        <section>
+          {[
+            ...t.notes
+              .split("/")
+              .map(
+                (x, i) => [t.sales, t.profit, t.stock, t.repeat][i] + " · " + x,
+              ),
+            ...t.guide.split("/"),
+          ].map((s) => (
+            <p key={s}>{s}</p>
+          ))}
+        </section>
+      );
+    case 8:
+      return (
+        <>
+          <section>
+            {t.network} ·{" "}
+            {pct(
+              growth(
+                network.reduce((s, x) => s + x.profit, 0),
+                network.reduce((s, x) => s + x.previousProfit, 0),
+              ),
+            )}
+          </section>
+          {branches}
+          <section>
+            <h2>{t.even}</h2>
+            <header>
+              <label>
+                {t.fixed}
+                <input value={fixed} onChange={(e) => F(e.target.value)} />
+              </label>
+              <label>
+                {t.variable}
+                <input value={variable} onChange={(e) => V(e.target.value)} />
+              </label>
+            </header>
+            <strong>{even ? exact(even * 10) : t.empty}</strong>
+          </section>
+        </>
+      );
+  }
 }

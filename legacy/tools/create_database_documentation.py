@@ -2,7 +2,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
 
-file_name = r"C:\Users\S\OneDrive\Desktop\ملکیان\nova\tables_description.xlsx"
+file_name = "legacy-tables.xlsx"
 wb = Workbook()
 
 # حذف Sheet پیش فرض

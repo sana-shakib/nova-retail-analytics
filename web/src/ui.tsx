@@ -1,4 +1,4 @@
-import { csv, n } from "./helpers";
+import { csv } from "./helpers";
 const paths = [
   "M3 11 12 3l9 8v10h-6v-7H9v7H3Z",
   "M3 20h18M5 16v-5m6 5V4m6 12V8",
@@ -33,7 +33,7 @@ export function Icon({ i }: { i: number }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="1.6"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
@@ -41,15 +41,23 @@ export function Icon({ i }: { i: number }) {
     </svg>
   );
 }
-export const empty = "داده در دسترس نیست";
-export const pct = (x: number) => n(x * 100) + "٪";
-export const date = (x: string) =>
-  new Date(x).toLocaleDateString("fa-IR", {
-    timeZone: "UTC",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+import { useState } from "react";
+import { t, n, exact, short } from "./i18n";
+export function Money({ r }: { r: number }) {
+  const [full, toggle] = useState(false);
+  return (
+    <button className="money" title={exact(r)} onClick={() => toggle(!full)}>
+      {full ? exact(r) : short(r)}
+    </button>
+  );
+}
+export function download(name: string, content: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content]));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
 export function Table({
   title,
   cols,
@@ -57,50 +65,83 @@ export function Table({
 }: {
   title: string;
   cols: string[];
-  rows: string[][];
+  rows: (string | number)[][];
 }) {
-  function download() {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(
-      new Blob([csv([cols, ...rows])], { type: "text/csv;charset=utf-8" }),
-    );
-    a.download = title + ".csv";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  }
+  const [q, Q] = useState(""),
+    [page, P] = useState(0);
+  const list = rows.filter((row) =>
+    row
+      .map((v) => (typeof v === "number" ? exact(v) : v))
+      .join(" ")
+      .toLowerCase()
+      .includes(q.trim().toLowerCase()),
+  );
+  const last = Math.max(0, Math.ceil(list.length / 8) - 1),
+    p = Math.min(page, last);
   return (
-    <section className="table-box">
+    <section>
       <header>
         <h2>{title}</h2>
-        <button className="export" onClick={download}>
-          <Icon i={18} />
-          دریافت جدول
+        <input
+          placeholder={t.search}
+          aria-label={t.search}
+          value={q}
+          onChange={(e) => {
+            Q(e.target.value);
+            P(0);
+          }}
+        />
+        <button
+          onClick={() =>
+            download(
+              title + ".csv",
+              csv([
+                cols,
+                ...list.map((row) =>
+                  row.map((x) => (typeof x === "number" ? exact(x) : x)),
+                ),
+              ]),
+            )
+          }
+        >
+          <Icon i={18} /> CSV
         </button>
       </header>
-      {!rows.length ? (
-        empty
-      ) : (
+      <div className="scroll">
         <table>
           <thead>
             <tr>
-              {cols.map((c) => (
-                <th key={c}>{c}</th>
+              {cols.map((c, i) => (
+                <th key={i}>{c}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, j) => (
-              <tr key={j}>
-                {row.map((v, i) => (
-                  <td key={i} data-label={cols[i]}>
-                    {v}
+            {list.slice(p * 8, p * 8 + 8).map((row, i) => (
+              <tr key={i}>
+                {row.map((v, j) => (
+                  <td key={j}>
+                    {typeof v === "number" ? <Money key={v} r={v} /> : v}
                   </td>
                 ))}
               </tr>
             ))}
           </tbody>
         </table>
-      )}
+      </div>
+      {!list.length
+        ? t.empty
+        : last > 0 && (
+            <header>
+              <button disabled={!p} onClick={() => P(p - 1)}>
+                {t.back}
+              </button>
+              {n(p + 1)} / {n(last + 1)}
+              <button disabled={p === last} onClick={() => P(p + 1)}>
+                {t.next}
+              </button>
+            </header>
+          )}
     </section>
   );
 }

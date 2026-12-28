@@ -104,11 +104,11 @@ Tables:
 """
 
 
-with open("README.md", "w", encoding="utf-8") as file:
+with open("legacy-overview.md", "w", encoding="utf-8") as file:
     file.write(readme_content)
 
 
 import os
 
-print("README.md ساخته شد ✅")
-print(os.path.abspath("README.md"))
+print("legacy-overview.md ساخته شد")
+print(os.path.abspath("legacy-overview.md"))

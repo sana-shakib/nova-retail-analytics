@@ -3,23 +3,24 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>نوا | از داده خام تا تصمیم شعبه</title>
 <style>
+:root{--plum:#3A1F3D;--bg:#F8F7FB;--line:#e6e1eb;--muted:#665d70;--paper:#fff}
 @font-face{font-family:V;src:url(data:font/woff2;base64,$font) format("woff2")}
-*{box-sizing:border-box}body{margin:0;background:#edf2fb;color:#142749;font:16px/1.85 V,Tahoma,sans-serif}
-main{width:min(980px,96%);margin:26px auto}section{border:1px solid #dfe7f3;background:white;border-radius:22px;margin:20px auto;padding:clamp(17px,4vw,48px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--plum);font:16px/1.85 V,Tahoma,sans-serif}
+main{width:min(980px,96%);margin:26px auto}section{border:1px solid var(--line);background:white;border-radius:22px;margin:20px auto;padding:clamp(17px,4vw,48px)}
 header,.bar{display:flex;align-items:center;justify-content:space-between;gap:14px}
-header{padding-bottom:18px;border-bottom:1px solid #d9e3f3;color:#2354cd;font-weight:bold}header svg{width:93px}
-h1,h2,h3,p{margin:14px 0 6px}h1,h2{font-size:clamp(24px,3vw,34px);line-height:1.55;letter-spacing:-.7px}h3{font-size:18px}p{color:#41536d}
-b,th{font-weight:680}a{color:#174ac9}aside{background:#edf4ff;border-radius:13px;border-right:4px solid #2160f5;padding:12px 18px;margin:16px 0}
+header{padding-bottom:18px;border-bottom:1px solid var(--line);color:var(--plum);font-weight:bold}header svg{width:93px}
+h1,h2,h3,p{margin:14px 0 6px}h1,h2{font-size:clamp(24px,3vw,34px);line-height:1.55;letter-spacing:-.7px}h3{font-size:18px}p{color:var(--muted)}
+b,th{font-weight:680}a{color:var(--plum)}aside{background:var(--bg);border-radius:13px;border-right:4px solid var(--plum);padding:12px 18px;margin:16px 0}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
-.grid>div{border-radius:16px;padding:17px;background:#eff4fd;color:#465977;font-size:14px}
-.grid strong{display:block;color:#112348;font-size:27px}.grid>div:first-child{background:#1646db;color:white}.grid>div:first-child strong{color:#d1ff71}
-small{font-size:13px;color:#516784;display:block;margin:8px 0}
+.grid>div{border-radius:16px;padding:17px;background:var(--bg);color:var(--muted);font-size:14px}
+.grid strong{display:block;color:var(--plum);font-size:27px}.grid>div:first-child{background:var(--plum);color:white}.grid>div:first-child strong{color:var(--paper)}
+small{font-size:13px;color:var(--muted);display:block;margin:8px 0}
 .scroll{overflow:auto}table{border-collapse:collapse;font-size:14px;width:100%;margin:12px 0}
-th,td{text-align:right;padding:9px 10px;border-bottom:1px solid #e4e9f4;white-space:nowrap}th{background:#f1f5fc;color:#23436d}tr:last-child td{border-bottom:0}
+th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--bg);white-space:nowrap}th{background:var(--bg);color:var(--plum)}tr:last-child td{border-bottom:0}
 .bar{margin:9px 0;font-size:14px}.bar b{width:110px}.bar span{width:61px;text-align:left}progress{appearance:none;flex:1;min-width:40px;height:12px;border:0;border-radius:8px;overflow:hidden}
-progress::-webkit-progress-bar{background:#edf2fb}progress::-webkit-progress-value{background:#2b5bff;border-radius:8px}progress::-moz-progress-bar{background:#2b5bff}
-code,bdi{direction:ltr;unicode-bidi:isolate}code{background:#f2f5fb;color:#194597;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere;font-size:.88em}
-footer{padding:10px;text-align:center;color:#526885;font-size:13px}
+progress::-webkit-progress-bar{background:var(--bg)}progress::-webkit-progress-value{background:var(--plum);border-radius:8px}progress::-moz-progress-bar{background:var(--plum)}
+code,bdi{direction:ltr;unicode-bidi:isolate}code{background:var(--bg);color:var(--plum);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere;font-size:.88em}
+footer{padding:10px;text-align:center;color:var(--muted);font-size:13px}
 @media(max-width:600px){.grid{grid-template-columns:1fr}.grid>div{padding:8px 12px}.grid strong{font-size:22px}body{font-size:14px}header{font-size:13px}header svg{width:70px}main{margin:4px auto}}
 @page{size:A4;margin:13mm}
 @media print{body{background:white;font-size:11pt;line-height:1.78;print-color-adjust:exact;-webkit-print-color-adjust:exact}main{width:100%;margin:0}section{break-before:page;border:none;padding:0;margin:0}section:first-child{break-before:auto}h1,h2{font-size:20pt}h3{font-size:12pt}.scroll{overflow:visible}table{font-size:9.2pt}td,th{padding:7px 5px}.grid strong{font-size:17pt}.grid>div{padding:10px}.grid{grid-template-columns:repeat(3,1fr)}aside{padding:9px 12px}small,footer{font-size:9.8pt}footer{display:none}}
@@ -66,7 +67,7 @@ $kpis
 <section>
 <header><span>۰۴ / ۰۴　 روش‌ها و الگوهای تحلیلی</span>$logo</header>
 <h2>دقت پیش‌بینی چگونه بررسی شد؟</h2>
-<p>در هر یک از $runs ترکیب شعبه و بازه، سه روش با داده قبل از هر پنجره آزمایشی مقایسه شدند. میانگین سه دوره، فروش همان بازه با فاصله ۳۶۵ روز و جنگل تصادفی با سابقه فروش و فصل، سه رقیب‌اند. روش برنده با کمترین نسبت مجموع قدر مطلق خطاها به مجموع فروش واقعی انتخاب شد.</p>
+<p>در هر یک از $runs ترکیب شعبه و بازه، چهار روش با داده قبل از هر پنجره آزمایشی مقایسه شدند. میانگین سه دوره، فروش همان بازه با فاصله ۳۶۵ روز و جنگل تصادفی با سابقه فروش و فصل، به همراه آخرین دوره، چهار رقیب‌اند. روش برنده با کمترین نسبت مجموع قدر مطلق خطاها به مجموع فروش واقعی انتخاب شد.</p>
 <aside><b>تعداد انتخاب هر روش در افق‌های ۷، ۳۰ و ۹۰ روزه</b><br>$models.</aside>
 <h3>پیش‌بینی فروش ۳۰ روز بعد از <bdi>$day</bdi></h3>
 <small>سه ستون اول بعد از شعبه، درصد خطا هستند. مقادیر کمتر بهترند. پیش‌بینی و بازه به میلیون تومان‌اند. برای $forecast_count شعبه، حداقل $min_checks دوره آزمایشی در این افق وجود دارد.</small>

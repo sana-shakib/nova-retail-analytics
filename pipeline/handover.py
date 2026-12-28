@@ -21,7 +21,7 @@ from .portfolio import render
 
 ROOT = SOURCE.parent
 FILES = ("branches", "products", "sales", "marketing_campaigns")
-METHODS = ("میانگین سه دوره", "همین دوره پارسال", "جنگل تصادفی")
+METHODS = ("میانگین سه دوره", "همین دوره پارسال", "جنگل تصادفی", "آخرین دوره")
 
 
 def validate(connection):
@@ -145,7 +145,7 @@ def results(db, snapshot):
                     **{k: f[k] for k in ("checks", "value", "low", "high")},
                     **dict(
                         zip(
-                            ("wape_mean", "wape_year", "wape_forest"),
+                            ("wape_mean", "wape_year", "wape_forest", "wape_recent"),
                             f["errors"],
                             strict=True,
                         )
@@ -310,7 +310,7 @@ def offline(dist, target):
     )
     html = html.replace(
         "default-src 'self'",
-        f"default-src 'none'; script-src 'sha256-{digest(js)}'; style-src 'sha256-{digest(css)}'; font-src data:",
+        f"default-src 'none'; script-src 'sha256-{digest(js)}'; style-src 'sha256-{digest(css)}'",
     )
     target.write_bytes(html.encode())
 

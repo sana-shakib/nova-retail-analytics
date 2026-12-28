@@ -38,3 +38,28 @@ test("local sales import validates rows and units", () => {
   ])
     assert.throws(() => parseSales(sample + "\n" + x));
 });
+import { focus, scenario } from "../src/management.ts";
+test("decision rules separate falling tickets from falling basket", () => {
+  const view = {
+    net: 80,
+    profit: 20,
+    previous: 100,
+    priorOrders: 10,
+    comparable: true,
+    products: [],
+  };
+  assert.equal(focus({ ...view, orders: 7 }), 2);
+  assert.equal(focus({ ...view, orders: 11 }), 3);
+  assert.equal(focus({ ...view, orders: 9, profit: -2 }), 1);
+  assert.equal(focus({ ...view, comparable: false }), 7);
+});
+test("discount scenario states the volume required to protect profit", () => {
+  assert.deepEqual(scenario(100, 30, 10, 50), {
+    sales: 135,
+    profit: 30,
+    delta: 0,
+    uplift: 0.5,
+  });
+  assert.equal(scenario(100, 30, 30, 50).uplift, null);
+  assert.equal(scenario(100, 30, 101, 0), null);
+});

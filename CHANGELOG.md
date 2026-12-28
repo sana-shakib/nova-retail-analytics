@@ -1,10 +1,16 @@
-# 3.1.0 · Manager analytics
+# 3.0.0 · Public release
+
+- Reconciled gross and net sales, refunds, discounts and cost of goods. Count repeat purchases on distinct days and show the final forecast backtest.
+- Added rule-based summaries, discount break-even volume and a validated local gross-sales import. Updated bilingual screenshots, tests and rights notice.
+- This tag includes the work previously labelled 3.1.0 in development. Existing commits remain in history.
+
+## Manager analytics
 
 - Expanded the synthetic ledger, anonymous retention groups and survey scenarios. Added nine windows through 24 months, product margins, sales drivers, acquisition, reactivation and same-weekday alerts.
 - Replaced expansion with local sales import and aggregate storage. The advisor uses local calculations and optional Qwen-ranked actions for the demo.
 - [Decision guide and limitations](docs/decisions.md).
 
-# 3.0.0 · Update 3
+## Update 3 foundations
 
 - Reworked the mobile and desktop dashboard in Persian and English with the thin NOVA star wordmark.
 - Added campaign analytics, IndexedDB records and backup, independent Bale and Telegram alerts, health contributions, rolling targets, local CSV summaries, print and presentation modes.

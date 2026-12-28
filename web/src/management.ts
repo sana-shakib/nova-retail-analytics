@@ -50,3 +50,33 @@ export function parseSales(text: string) {
   });
   return { net: net * 10, profit: (net - cost) * 10 };
 }
+
+export function focus(v: View) {
+  if (v.net <= 0) return 0;
+  if (v.profit <= 0) return 1;
+  if (v.comparable && v.previous > v.net && v.priorOrders > 0) {
+    const volumeLoss =
+      ((v.priorOrders - v.orders) * v.previous) / v.priorOrders;
+    return volumeLoss * 2 >= v.previous - v.net ? 2 : 3;
+  }
+  if (v.comparable && v.profit < v.previousProfit) return 4;
+  if (v.products.some((p) => p.expiry <= 30 && p.risk > 0)) return 5;
+  return v.products.some((p) => p.buy > 0) ? 6 : 7;
+}
+
+export function scenario(
+  net: number,
+  profit: number,
+  discount: number,
+  volume: number,
+) {
+  const delta = simulate(net, profit, discount, volume);
+  if (delta === null) return null;
+  const unitBase = profit - (net * discount) / 100;
+  return {
+    delta,
+    sales: net * (1 - discount / 100) * (1 + volume / 100),
+    profit: profit + delta,
+    uplift: unitBase > 0 ? profit / unitBase - 1 : null,
+  };
+}

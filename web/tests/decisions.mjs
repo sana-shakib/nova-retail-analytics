@@ -75,3 +75,20 @@ test("local month totals and margin", () => {
     profit: 3200000,
   });
 });
+import { ledger } from "../src/decisions.ts";
+test("gross ledger reconciles deductions once and rejects invalid imports", () => {
+  const result = localReport(ledger.replace("1000000", "۱۰۰۰۰۰۰"));
+  assert.deepEqual(result.bridge, {
+    gross: 18000000,
+    discount: 1000000,
+    refund: 4000000,
+  });
+  assert.equal(result.net, 13000000);
+  assert.equal(result.profit, 3200000);
+  assert.equal(localReport(detailed).bridge, undefined);
+  for (const invalid of ["800001", "-1", "=12", "1e4", ""])
+    assert.throws(
+      () => localReport(ledger.replace("400000", invalid)),
+      (e) => e === 3,
+    );
+});

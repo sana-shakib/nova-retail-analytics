@@ -68,10 +68,10 @@ def branch_panel(f, hmax, seed):
 def summarize(orders, visitors, h):
     cur = orders[orders.age < h]
     prev = orders[(orders.age >= h) & (orders.age < 2*h)]
-    counts = cur.customer.value_counts()
+    counts = cur.groupby("customer").age.nunique()
     channels = [dict(visits=int(visitors.iloc[:h,i].sum()), sales=int(cur[cur.online==bool(i)].net.sum()),
                      orders=int((cur.online==bool(i)).sum())) for i in (0,1)]
-    return dict(buyers=len(counts),orders=len(cur),priorOrders=len(prev),new=int(cur['first'].sum()),
+    return dict(repeatBuyers=int((counts > 1).sum()), buyers=len(counts),orders=len(cur),priorOrders=len(prev),new=int(cur['first'].sum()),
                 returned=int(cur[cur.gap>=120].customer.nunique()),
                 repeat=float((counts>1).mean()) if len(counts) else None,
                 entry=[int((cur.reason==i).sum()) for i in range(4)],channels=channels)

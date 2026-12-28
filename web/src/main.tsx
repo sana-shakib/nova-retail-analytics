@@ -248,7 +248,7 @@ function App({ data }: { data: Data }) {
         </article>
         <footer>
           {t.updated} · {new Date(data.generated).toLocaleString(locale)} · NOVA
-          V3.1
+          v3.0.0
         </footer>
       </main>
     </div>

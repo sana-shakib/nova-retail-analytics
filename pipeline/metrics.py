@@ -97,12 +97,18 @@ def forecast(values, h):
 
     if len(y) < max(365, 6 * h) + 2 * h:
         return None
+    last_check = None
     errors = []
     total = 0
     for i in range(len(y) - min(6, (len(y) - max(365, 6 * h) - h) // h) * h, len(y), h):
         actual = y[i : i + h].sum()
+        estimates = predict(i)
+        if i == len(y) - h and total > 0:
+            # Choose without looking at the last window.
+            method = int(np.sum(errors, axis=0).argmin())
+            last_check = dict(method=method, predicted=round(estimates[method]), actual=round(actual))
         total += actual
-        errors.append(abs(predict(i) - actual))
+        errors.append(abs(estimates - actual))
     if not total:
         return None
     wape = np.sum(errors, axis=0) / total
@@ -113,6 +119,7 @@ def forecast(values, h):
         value=value,
         low=max(0, value - delta),
         high=value + delta,
+        lastCheck=last_check,
         errors=wape.tolist(),
         best=best,
         checks=len(errors),

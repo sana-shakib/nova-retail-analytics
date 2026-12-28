@@ -17,52 +17,79 @@ export function label(data: Data, s: string): string {
   return data.en[s] ?? s.replace(/^مشتری /, t.clients.split("/")[0] + " ");
 }
 export function Figures({ v }: { v: View }) {
-  const metrics = [t.sales, t.profit, t.margin, t.avg];
-  const values = [
-    v.net,
-    v.profit,
-    ratio(v.profit, v.net),
-    ratio(v.net, v.orders),
-  ];
+  const metrics = [t.sales, t.profit, t.margin, t.grossSales];
+  const values = [v.net, v.profit, ratio(v.profit, v.net), v.grossSales];
   const before = [
     v.previous,
     v.previousProfit,
     ratio(v.previousProfit, v.previous),
-    ratio(v.previous, v.priorOrders),
+    v.previousGrossSales,
   ];
   return (
-    <div className="grid figures">
-      {metrics.map((s, i) => {
-        const x = values[i],
-          b = before[i],
-          delta =
-            v.comparable && x !== null && b !== null ? growth(x, b) : null;
-        return (
-          <section key={s}>
-            <header>
-              <b>{s}</b>
-              <Icon i={[14, 20, 1, 15][i]} />
-            </header>
-            <strong>
-              {x === null ? t.empty : i === 2 ? pct(x) : <Money r={x} />}
-            </strong>
-            <small>
-              {delta !== null ? (
-                <>
-                  <bdi className={delta < 0 ? "negative" : "positive"}>
-                    {delta >= 0 ? "↗ " : "↘ "}
-                    {pct(delta)}
-                  </bdi>{" "}
-                  · {t.before}
-                </>
-              ) : (
-                t.empty
-              )}
-            </small>
-          </section>
-        );
-      })}
-    </div>
+    <>
+      <div className="grid figures">
+        {metrics.map((s, i) => {
+          const x = values[i],
+            b = before[i],
+            delta =
+              v.comparable && x !== null && b !== null ? growth(x, b) : null;
+          return (
+            <section key={s}>
+              <header>
+                <b>{s}</b>
+                <Icon i={[14, 20, 1, 15][i]} />
+              </header>
+              <strong>
+                {x === null ? t.empty : i === 2 ? pct(x) : <Money r={x} />}
+              </strong>
+              <small>
+                {delta !== null ? (
+                  <>
+                    <bdi className={delta < 0 ? "negative" : "positive"}>
+                      {delta >= 0 ? "↗ " : "↘ "}
+                      {pct(delta)}
+                    </bdi>{" "}
+                    · {t.before}
+                  </>
+                ) : (
+                  t.empty
+                )}
+              </small>
+            </section>
+          );
+        })}
+      </div>
+      <details className="bridge">
+        <summary>{t.bridge}</summary>
+        <dl>
+          {[
+            t.grossSales,
+            t.discounts,
+            t.returns,
+            t.sales,
+            t.cogs,
+            t.profit,
+          ].map((key, i) => (
+            <div key={key}>
+              <dt>{key}</dt>
+              <dd>
+                {exact(
+                  [
+                    v.grossSales,
+                    v.discounts,
+                    v.refunds,
+                    v.net,
+                    v.net - v.profit,
+                    v.profit,
+                  ][i],
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <small>{t.profitNote}</small>
+      </details>
+    </>
   );
 }
 export function Trend({ v, data }: Props) {
@@ -295,6 +322,7 @@ export function Reports({ data, v, page }: Props & { page: number }) {
               t.sales,
               t.profit,
               t.units,
+              t.grossSales,
               t.discounts,
               t.returns,
               t.before,
@@ -307,6 +335,7 @@ export function Reports({ data, v, page }: Props & { page: number }) {
               p.net,
               p.profit,
               n(p.volume),
+              p.grossSales,
               p.discounts,
               p.refunds,
               v.comparable ? p.previous : t.empty,
@@ -393,6 +422,25 @@ export function Reports({ data, v, page }: Props & { page: number }) {
               {t.accuracy} · {n(f.errors[f.best] * 100)}
             </p>
             {t.error} ({n(f.checks)})
+            {f.lastCheck && (
+              <>
+                <h3>
+                  {t.check} · {t.methods.split("/")[f.lastCheck.method]}
+                </h3>
+                <div className="outlook">
+                  {[
+                    f.lastCheck.predicted,
+                    f.lastCheck.actual,
+                    Math.abs(f.lastCheck.predicted - f.lastCheck.actual),
+                  ].map((x, i) => (
+                    <div key={i}>
+                      <small>{t.checkLabels.split("/")[i]}</small>
+                      <Money r={x} />
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
           </section>
           <Table
             title={pages[5]}

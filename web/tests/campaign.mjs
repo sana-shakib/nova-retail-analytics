@@ -58,3 +58,21 @@ test("sample rules and validation", () => {
   assert.equal(winner([a, { ...a, roi: 0 }], 30), 0);
   assert.equal(winner([a], 41), -1);
 });
+test("weighted rates, negative profit and a missing control", () => {
+  const loss = {
+    ...c,
+    sent: 300,
+    delivered: 300,
+    replies: 0,
+    gross: -20,
+    control: 0,
+    converted: 0,
+  };
+  assert.ok(valid(loss));
+  const summary = measures([loss, c]);
+  assert.equal(summary.response, 0.05);
+  assert.equal(summary.roi, -0.5);
+  assert.equal(summary.effect, null);
+  assert.equal(winner([summary, summary], 30), -1);
+  assert.equal(valid({ ...loss, buyers: 10.1 }), false);
+});

@@ -1,5 +1,5 @@
-import fa from "./fa.json";
-import en from "./en.json";
+import fa from "./fa.json" with { type: "json" };
+import en from "./en.json" with { type: "json" };
 export function read(k: string) {
   try {
     return localStorage.getItem("nova3-" + k);

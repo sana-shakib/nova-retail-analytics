@@ -101,6 +101,9 @@ def test_five_branch_reports(monkeypatch):
     data = build.build(date(2026, 3, 21))
     assert len(data["views"]) == 5 * len(data["periods"])
     for v in data["views"].values():
+        assert v["grossSales"] == v["net"] + v["discounts"] + v["refunds"]
+        assert v["grossSales"] == sum(p["grossSales"] for p in v["products"])
+        assert all(p["net"] == p["grossSales"] - p["discounts"] - p["refunds"] for p in v["products"])
         assert sum(v["trend"]) == v["net"] == sum(p["net"] for p in v["products"])
         assert (
             sum(v["profitTrend"])
@@ -129,3 +132,19 @@ def test_campaign_scenarios():
     assert len(rows) >= 20
     assert len({(c["channel"], c["style"]) for c in rows}) == 20
     assert {c["gross"] > sum(c[k] for k in ("sendCost","design","influencer","gifts","other")) for c in rows} == {True, False}
+
+
+def test_repeat_distinct_paid_days():
+    import pandas as pd
+    from pipeline.insights import branch_panel, summarize
+    frame = pd.DataFrame(dict(invoice=range(5), age=[1,1,2,1,3],customer=[0,0,0,1,1],
+                              net=[50,50,100,100,0],refund=[0,0,0,0,100],online=[True]*5))
+    orders, _, visitors = branch_panel(frame, 730, 1)
+    result = summarize(orders, visitors, 7)
+    assert (result["buyers"], result["repeatBuyers"], result["repeat"]) == (2,1,.5)
+    assert summarize(orders, visitors, 1)["repeat"] is None
+
+
+def test_forecast_last_window_is_blind():
+    result = forecast([10]*970 + [20]*30, 30)
+    assert result["lastCheck"] == dict(predicted=300, actual=600, method=0)

@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: '30 3 * * *'
   workflow_dispatch:
+    inputs:
+      send:
+        description: 'ارسال گزارش آزمایشی به کانال‌های فعال'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -31,8 +36,10 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           path: web/dist
-      - if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+      - if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.send))
         env:
+          BALE_BOT_TOKEN: ${{ secrets.BALE_BOT_TOKEN }}
+          BALE_CHAT_ID: ${{ secrets.BALE_CHAT_ID }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python -m pipeline.notify --send

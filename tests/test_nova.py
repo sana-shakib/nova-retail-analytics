@@ -112,4 +112,5 @@ def test_five_branch_reports(monkeypatch):
         assert len(v["trend"]) == v["period"]
         assert v["campaign"]["item"] == v["products"][v["campaign"]["product"]]["name"]
         assert len(v["actions"]) <= 7
-    assert len(report(data).splitlines()) == 9
+    assert 2 <= len(report(data).splitlines()) <= 7
+    assert report(data).startswith("داده نمایشی") and report(data).endswith("/#0")

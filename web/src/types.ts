@@ -67,6 +67,10 @@ export type View = {
   }[];
 };
 export type Data = {
+  campaigns: Omit<
+    import("./campaign").Campaign,
+    "name" | "text" | "audience"
+  >[];
   en: Record<string, string>;
   end: string;
   policy: {

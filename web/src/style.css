@@ -575,3 +575,62 @@ article > section header > button {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+.bridge {
+  background: var(--paper);
+  border-radius: 16px;
+  padding: 12px 20px;
+}
+.bridge summary {
+  color: var(--muted);
+  font-size: 0.92em;
+  cursor: pointer;
+}
+.bridge dl,
+.outlook {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 16px;
+}
+.bridge dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.bridge dt,
+.outlook small {
+  color: var(--muted);
+}
+.outlook {
+  border-top: 1px solid var(--line);
+  padding-block: 14px;
+}
+.outlook div {
+  display: grid;
+  gap: 6px;
+}
+.brief p {
+  line-height: 1.9;
+  margin: 6px 0;
+}
+.figures svg {
+  stroke-width: 1.45;
+}
+@media (max-width: 600px) {
+  .bridge dl {
+    display: block;
+  }
+  .bridge dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-block: 6px;
+  }
+  .figures {
+    gap: 9px;
+  }
+  .brief header {
+    flex-wrap: wrap;
+  }
+}

@@ -1,6 +1,8 @@
-# NOVA Retail Analytics · 3.1.0
+# NOVA Retail Analytics · 3.0.0
 
 [فارسی](README.fa.md) · [Published demo](https://sana-shakib.github.io/nova-retail-analytics/#0) · [Security notes](SECURITY.md)
+
+[Complete download](https://github.com/sana-shakib/nova-retail-analytics/releases/download/v3.0.0/NOVA-v3.0.0-full.zip) · [Source package](https://github.com/sana-shakib/nova-retail-analytics/releases/download/v3.0.0/NOVA-v3.0.0-code.zip) · [All rights reserved, written permission required](LICENSE)
 
 A cosmetics retailer has to decide what to reorder, which stock to move and where sales are slipping. NOVA ranks actions by urgency, shows money at risk and lets managers record follow-up locally. The public demo follows main after deployment. All transactions and campaign outcomes are synthetic.
 
@@ -19,6 +21,15 @@ GitHub Actions runs Qwen2.5 1.5B Instruct on the runner to rank a constrained li
 - Campaign comparisons, opt-in local backups, optional Telegram and Bale summaries.
 - Health breakdown, editable 30-day goals, discount scenarios, print report and two-minute tour.
 
+## Reading the numbers
+
+Gross sales less discounts and refunds give net sales. Subtract cost of goods sold to get gross profit. Expand the row under the cards to see exact amounts.
+
+- The rule-based brief follows branch and period. Manager tools show how much volume must grow to preserve gross profit under an additional discount.
+- Repeat rate counts buyers with positive purchases on at least two separate days divided by all paying buyers in that branch and period. Longer windows allow more repeat visits.
+- For 7, 30 and 90 days the final backtest selects its method before observing the last window. Past error does not guarantee future performance.
+- Import one of three CSV formats locally. Use ISO dates, integer Toman, pseudonymous IDs and no embedded commas. The 10 MB limit applies to each file. Private results stay separate from the demo.
+
 ## Architecture
 
 ```mermaid
@@ -26,6 +37,8 @@ flowchart LR
   CSV[Catalog CSV] --> P[Python synthetic ledger]
   P --> J[data.json]
   J --> W[React and TypeScript]
+  F[Private CSV] --> L
+  J --> Q[Optional demo ranking] --> W
   W --> G[GitHub Pages]
   W --> L[Local browser storage]
   J --> B[Optional alerts]

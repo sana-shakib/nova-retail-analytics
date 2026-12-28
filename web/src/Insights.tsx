@@ -10,6 +10,7 @@ import {
   priority,
   ratio,
   detailed,
+  ledger,
   type Local,
 } from "./decisions";
 import { sample } from "./management";
@@ -80,6 +81,9 @@ export function Economics({ v }: { v: View }) {
           ratio(c.sales, c.orders) ?? t.empty,
         ])}
       />
+      <small>
+        {n(v.repeatBuyers)} · {t.repeatNote}
+      </small>
       <small>{t.visitsHint}</small>
     </>
   );
@@ -221,6 +225,9 @@ export function Customers({ data, v }: Props) {
         labels={[t.buyers, t.acquired, t.revived, t.repeat]}
         values={[n(v.buyers), n(v.new), n(v.returned), pct(v.repeat)]}
       />
+      <small>
+        {n(v.repeatBuyers)} · {t.repeatNote}
+      </small>
       <small>{t.visitsHint}</small>
       <div className="split">
         <Survey title={t.join} labels={t.joinLabels} values={v.entry} />
@@ -266,6 +273,9 @@ export function Import({ file, setFile }: Personal) {
         <h2>{t.fileSource}</h2>
         <p>{t.fileHelp}</p>
         <header>
+          <button onClick={() => download("ledger.csv", ledger)}>
+            {t.ledger}
+          </button>
           <button onClick={() => download("orders.csv", detailed)}>
             {t.detailed}
           </button>
@@ -281,11 +291,18 @@ export function Import({ file, setFile }: Personal) {
             const f = e.target.files?.[0];
             e.target.value = "";
             if (!f) return;
+            if (!/\.csv$/i.test(f.name)) return S(t.badHeader);
             if (f.size > 10000000) return S(t.size);
             try {
               store(localReport(await f.text()));
             } catch (x) {
-              S(typeof x === "number" ? t.line + " " + n(x) : t.invalid);
+              S(
+                x === 1
+                  ? t.badHeader
+                  : typeof x === "number"
+                    ? t.line + " " + n(x) + " · " + t.badLine
+                    : t.invalid,
+              );
             }
           }}
         />
@@ -308,6 +325,19 @@ export function Import({ file, setFile }: Personal) {
               pct(ratio(file.profit, file.net)),
             ]}
           />
+          {file.bridge && (
+            <Metrics
+              labels={[t.grossSales, t.discounts, t.returns, t.sales]}
+              values={[
+                file.bridge.gross,
+                file.bridge.discount,
+                file.bridge.refund,
+                file.net,
+              ].map((x) => (
+                <Money r={x} />
+              ))}
+            />
+          )}
           {file.groups.length > 0 && (
             <Metrics labels={names} values={file.groups.map(n)} />
           )}

@@ -160,7 +160,9 @@ export function Center({ data, v }: Props) {
                 const s = String(value).trim();
                 c[k] = fields.slice(0, 6).some((x) => x === k)
                   ? s
-                  : parseAmount(s) * (monetary(k) ? 10 : 1);
+                  : (k === "gross" && s.startsWith("-")
+                      ? -parseAmount(s.slice(1))
+                      : parseAmount(s)) * (monetary(k) ? 10 : 1);
               }
               if (!valid(c)) W(t.invalid);
               else sync([c]);

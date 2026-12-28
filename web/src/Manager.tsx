@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { health, progress, simulate } from "./management";
+import { health, progress, focus, scenario } from "./management";
 import { label, type Props } from "./analytics";
 import { date, n, t, read, save, pct } from "./i18n";
 import { growth, parseAmount } from "./helpers";
@@ -18,6 +18,7 @@ export function Brief({ v }: Props) {
           {n(v.products.filter((p) => p.buy).length)} {t.count}
         </span>
       </header>
+      <p>{t.focus.split("/")[focus(v)]}</p>
       <details>
         <summary>
           {t.health} · {h ? n(h.score) + " / " + n(100) : t.empty}
@@ -39,7 +40,7 @@ export function Manager({ data, v }: Props) {
     [volume, V] = useState("15");
   const target = parseAmount(goal) * 10,
     ratio = progress(v.net, target),
-    delta = simulate(
+    result = scenario(
       v.net,
       v.profit,
       Number(discount || NaN),
@@ -56,7 +57,8 @@ export function Manager({ data, v }: Props) {
         </header>
         <header>
           <span>
-            {t.sales} <Money r={v.net} />
+            {t.grossSales} <Money r={v.grossSales} /> · {t.sales}{" "}
+            <Money r={v.net} />
           </span>
           <span>
             {t.profit} <Money r={v.profit} />
@@ -121,7 +123,25 @@ export function Manager({ data, v }: Props) {
           </label>
         </header>
         {t.impact}
-        <strong>{delta === null ? t.invalid : <Money r={delta} />}</strong>
+        <strong>{!result ? t.invalid : <Money r={result.delta} />}</strong>
+        {result && (
+          <div className="outlook">
+            {[v.profit, result.sales, result.profit, result.uplift].map(
+              (x, i) => (
+                <div key={i}>
+                  <small>{t.scenario.split("/")[i]}</small>
+                  {x === null ? (
+                    t.impossible
+                  ) : i === 3 ? (
+                    pct(x)
+                  ) : (
+                    <Money r={x} />
+                  )}
+                </div>
+              ),
+            )}
+          </div>
+        )}
       </section>
     </>
   );

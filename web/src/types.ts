@@ -7,6 +7,7 @@ export type Product = {
   category: string;
   code: number;
   profit: number;
+  grossSales: number;
   net: number;
   previous: number;
   capital: number;
@@ -56,11 +57,14 @@ export type View = {
   previousTrend: number[];
   previousProfitTrend: number[];
   period: number;
+  grossSales: number;
   net: number;
   previous: number;
   profit: number;
   trend: number[];
   products: Product[];
+  repeatBuyers: number;
+  previousGrossSales: number;
   repeat: number | null;
   pairs: { names: string; stats: number[] }[];
   campaign: { name: string; item: string; cost: number; sales: number };
@@ -70,6 +74,7 @@ export type View = {
     high: number;
     best: number;
     errors: number[];
+    lastCheck: { predicted: number; actual: number; method: number } | null;
     checks: number;
   } | null;
   actions: {

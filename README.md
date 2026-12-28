@@ -1,59 +1,57 @@
-# نوا | تصمیم‌یار فروشگاه آرایشی و بهداشتی
+# NOVA Retail Analytics · 3.0.0
 
-داشبورد فارسی با داده نمایشی. افت فروش نوا تهران، کالاهای نزدیک انقضا، کمبود و بدقولی تأمین‌کننده عمداً طراحی شده‌اند. هیچ اطلاعات واقعی مشتری منتشر نکنید. تصمیم‌های کاربر محلی‌اند. سفارش یا پیام مشتری ارسال نمی‌شود.
+[فارسی](README.fa.md) · [Published demo](https://sana-shakib.github.io/nova-retail-analytics/#0) · [Security notes](SECURITY.md)
 
-[مشاهده داشبورد نوا](https://sana-shakib.github.io/nova-retail-analytics/)
+A cosmetics retailer has to decide what to reorder, which stock to move and where sales are slipping. NOVA ranks actions by urgency, shows money at risk and lets managers record follow-up locally. The public demo follows main after deployment. All transactions and campaign outcomes are synthetic.
 
-## شعب و کالاها
+![NOVA in English](docs/images/en-desktop.png)
 
-فایل‌های `03_Data_Generation/branches.csv` و `03_Data_Generation/products.csv` منبع مشخصات شعب و محصولات هستند. نام نمایشی از نوا و شهر شعبه ساخته می‌شود. شعب شیراز، تهران، مشهد، اصفهان و تبریز تاریخ افتتاح ثبت‌شده خود را حفظ می‌کنند. برای مقایسه دو دوره ۹۰ روزه، تاریخ پایانی باید حداقل ۱۸۰ روز بعد از افتتاح آخرین شعبه باشد.
+[Mobile screenshot](docs/images/en-mobile.png) · [Persian desktop](docs/images/fa-desktop.png) · [Persian mobile](docs/images/fa-mobile.png)
 
-فقط ردیف‌های فعال وارد فهرست می‌شوند. در فایل فعلی ۲۴۴ ردیف فعال، ۲۱ برند و ۴ دسته وجود دارد. چون مشخصه‌ای برای تفاوت اندازه یا مدل وجود ندارد، برای هر ترکیب نام، دسته و برند یک ردیف نماینده بر اساس میانه پایین قیمت فروش انتخاب شده و بهای خرید و شناسه همان ردیف حفظ می‌شود. نتیجه ۲۲ کالای نمایشی است. تراکنش‌ها و موجودی مصنوعی هستند. هیچ اتصال زنده‌ای به پایگاه داده فروشگاه وجود ندارد.
+## Features
 
-## سیاست تأمین و هدف توسعه
+- Five branches, Persian and English, light and dark themes, searchable tables and CSV export.
+- Daily priorities, inventory transfers, buyer segments, basket pairs and four competing forecasts.
+- Campaign comparisons, opt-in local backups, optional Telegram and Bale summaries.
+- Health breakdown, editable 30-day goals, discount scenarios, print report and two-minute tour.
 
-فرض‌ها در `pipeline/catalog.py` قابل تنظیم‌اند. زمان عادی تأمین ۷ روز است و یکی از تأمین‌کنندگان در سناریوی نمایشی ۵ روز تأخیر دارد. ذخیره اطمینان معادل ۳ روز فروش است. حد سفارش از میانگین فروش روزانه ۳۰ روز گذشته ضربدر مجموع زمان تحویل و ذخیره اطمینان به دست می‌آید و رو به بالا گرد می‌شود. هنگام رسیدن به حد سفارش، نیاز برای ۱۴ روز دیگر نیز در مقدار هدف لحاظ می‌شود. موجودی و سفارش در راه کسر می‌شوند و مقدار نهایی به بسته شش‌عددی گرد می‌شود.
+## Architecture
 
-هدف، رشد سود ناخالص کل شبکه در ۳۰ روز اخیر نسبت به ۳۰ روز پیش از آن است. در صفحه توسعه شعب، فروش ماهانه سربه‌سر با تقسیم هزینه ثابت ماهانه بر اختلاف نسبت سود ناخالص شعبه منتخب و نسبت هزینه متغیر محاسبه می‌شود. ورودی‌ها در مرورگر باقی می‌مانند و با ترک صفحه پاک می‌شوند.
+```mermaid
+flowchart LR
+  CSV[Catalog CSV] --> P[Python synthetic ledger]
+  P --> J[data.json]
+  J --> W[React and TypeScript]
+  W --> G[GitHub Pages]
+  W --> L[Local browser storage]
+  J --> B[Optional alerts]
+  P --> H[SQLite and offline HTML]
+```
 
-## پرونده داده و نمونه‌کار
+## Run with Python 3.12 and Node 24
 
-[راهنمای فارسی فایل‌ها، مدل‌ها و پرس‌وجوهای نمونه](docs/handover.md) · [دریافت بسته از بخش اجراهای گیت‌هاب](https://github.com/sana-shakib/nova-retail-analytics/actions/workflows/handover.yml)
-
-بعد از ساخت رابط، در ریشه پروژه `python -m pipeline.handover` را اجرا کنید. در پوشه delivery، فایل START.html گزارش قبل و بعد و فایل NOVA.html داشبورد آفلاین است. هر سه پایگاه SQLite، خروجی‌های CSV و کد منبع کنار آن‌ها قرار می‌گیرند. تاریخچه پاک‌سازی‌شده و فاکتورهای نمایشی مستقل‌اند.
-
-## اجرای محلی
-
-با پایتون ۳٫۱۲ و نود ۲۴ از ریشه مخزن اجرا کنید.
+From the checkout or extracted 04_source directory, in a POSIX shell:
 
 ```bash
-git clone https://github.com/sana-shakib/nova-retail-analytics.git
-cd nova-retail-analytics
 python -m venv .venv
 source .venv/bin/activate
-pip install -r pipeline/requirements.txt
-pytest -q
+python -m pip install -r pipeline/requirements.txt
+python -m pytest -q
 python -m pipeline.build
 python -m pipeline.notify
 cd web
 npm ci
 npm test
 npm run build
-python -m http.server 8080 --directory dist
+cd ..
+python -m pipeline.handover
+python -m http.server 4173 --directory web/dist
 ```
 
-[مشاهده محلی](http://localhost:8080) · [راهنمای مدیر](docs/manager.md) · [نقشه راه](docs/NOVA-PLAN.md)
+Visit http://localhost:4173/#0 or open delivery/NOVA.html offline. Use a fresh output directory for subsequent exports with `python -m pipeline.handover --out delivery-next`.
 
-برای بازتولید از `python -m pipeline.build --end 2026-03-21 --seed 42` استفاده کنید. پیش‌فرض تاریخ امروز است. زمان ساخت مستقل از داده ثبت می‌شود. منبع قیمت‌ها ریال و نمایش تومان است. موجودی یک تصویر پایان روز است و گردش تاریخی انبار را بازسازی نمی‌کند. مرجوعی آسیب‌دیده دوباره وارد موجودی نمی‌شود. در مدل پیش‌بینی، جنگل تصادفی نسخه قبلی برای پنجره‌های روزانه بازطراحی شده است. بازه از صدک نود خطای مطلق آزمون‌های غلتان به دست می‌آید و تضمین آماری نیست.
+## Boundaries
 
-## انتشار
+The static site has no authentication or shared persistence. Do not publish customer information. Local campaigns are separate from synthetic scenarios and scheduled alerts. CSV imports produce a standalone summary. Stock snapshots, expiry, Tehran’s decline and supplier delay are designed scenarios. Model selection uses historical errors and cannot guarantee future performance. Targets use rolling 30-day windows. No checkout, purchasing, SMS or chat service is included.
 
-در Settings → Pages گزینه GitHub Actions را انتخاب کنید. پس از ادغام در main، گردش کار Nova با تست و ساخت موفق پوشه web/dist را منتشر می‌کند. مسیر صفحه‌ها بعد از علامت # است. اجرای روزانه ساعت ۰۳:۳۰ به وقت جهانی است و ممکن است تأخیر داشته باشد یا پس از شصت روز بی‌فعالیتی متوقف شود.
-
-گزارش تلگرام اختیاری است. شناسه گیرنده و توکن را تنها در Settings → Secrets and variables → Actions با نام‌های TELEGRAM_CHAT_ID و TELEGRAM_BOT_TOKEN قرار دهید. ابتدا خودتان گفتگو با ربات را شروع کنید. گزارش فقط در اجرای زمان‌بندی‌شده ارسال می‌شود. اجرای محلی بدون گزینه --send پیش‌نمایش است.
-
-تأیید دومرحله‌ای حساب، اسکن اسرار، محافظت از ارسال کلید و الزام تأیید درخواست و موفقیت verify روی شاخه اصلی را در تنظیمات گیت‌هاب بررسی کنید. برای بررسی وابستگی‌ها در web دستور npm audit و در ریشه با نصب pip-audit دستور pip-audit -r pipeline/requirements.txt را اجرا کنید.
-
-## نسخه قبلی
-
-در محیط جداگانه با وابستگی‌های requirements.txt دستور `streamlit run legacy/dashboard/app.py` را از ریشه اجرا کنید. در ساخت سایت از فهرست شعب و کالاهای 03_Data_Generation استفاده می‌شود. اسکریپت‌های قدیمی تولید داده، فروش‌های قبلی و 05_SQL_Analysis در ساخت سایت دخالتی ندارند. برخی صفحه‌های قدیمی به گزارش‌های محلی نیاز دارند.
+[Manager guide](docs/manager.md) · [Data handover](docs/handover.md) · [Bot setup](docs/bot.md) · [Historical files](legacy/README.md) · [Changes](CHANGELOG.md)

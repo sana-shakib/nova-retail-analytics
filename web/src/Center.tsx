@@ -91,7 +91,7 @@ export function Center({ data, v }: Props) {
             {best < 0
               ? sums.some((x) => x.buyers < min)
                 ? t.few
-                : t.empty
+                : t.noWinner
               : t.best + " · " + options[best]}
           </b>
         </section>

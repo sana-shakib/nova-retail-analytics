@@ -109,7 +109,7 @@ def demo_report(db, snapshot):
     }
     kpis = db.execute("""SELECT branch,net,profit,previousProfit FROM branch_kpis
                         WHERE days_in_period=30 ORDER BY profit DESC""").fetchall()
-    forecasts = db.execute("""SELECT branch,winner,checks,value,low,high,wape_mean,wape_year,wape_forest
+    forecasts = db.execute("""SELECT branch,winner,checks,value,low,high,wape_mean,wape_year,wape_forest,wape_recent
                              FROM forecasts WHERE days_in_period=30 ORDER BY store""").fetchall()
     winners = db.execute(
         "SELECT winner,count(*) FROM forecasts GROUP BY winner ORDER BY count(*) DESC"
@@ -157,6 +157,7 @@ def demo_report(db, snapshot):
                 "میانگین",
                 "پارسال",
                 "جنگل تصادفی",
+                "آخرین دوره",
                 "روش منتخب",
                 "پیش‌بینی",
                 "بازه برآوردی",
@@ -167,11 +168,12 @@ def demo_report(db, snapshot):
                     pct(a),
                     pct(b),
                     pct(c),
+                    pct(recent),
                     w,
                     num(v / 1e7, 1),
                     num(lo / 1e7, 1) + " تا " + num(hi / 1e7, 1),
                 ]
-                for s, w, checks, v, lo, hi, a, b, c in forecasts
+                for s, w, checks, v, lo, hi, a, b, c, recent in forecasts
             ],
         ),
         forecast_count=num(len(forecasts)),

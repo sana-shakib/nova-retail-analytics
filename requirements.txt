@@ -15,14 +15,14 @@ plotly==6.5.2
 # Machine Learning
 scikit-learn==1.8.0
 xgboost==3.2.0
-lightgbm==4.6.0
+# Optional legacy experiment disabled pending CVE-2026-92786 fix: lightgbm==4.6.0
 
 # Database
 SQLAlchemy==2.0.49
 psycopg2-binary==2.9.12
 
 # Dashboard
-streamlit==1.53.1
+streamlit==1.54.0
 
 # Persian / RTL Support
 arabic-reshaper==3.0.1

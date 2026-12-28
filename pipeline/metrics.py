@@ -91,6 +91,7 @@ def forecast(values, h):
                 y[i - 3 * h : i].sum() / 3,
                 y[i - 365 : i - 365 + h].sum(),
                 model.predict([features(i)])[0],
+                y[i - h : i].sum(),
             ]
         )
 

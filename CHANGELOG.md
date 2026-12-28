@@ -1,0 +1,15 @@
+# 3.0.0 · Update 3
+
+- Reworked the mobile and desktop dashboard in Persian and English with the thin NOVA star wordmark.
+- Added campaign analytics, IndexedDB records and backup, independent Bale and Telegram alerts, health contributions, rolling targets, local CSV summaries, print and presentation modes.
+- Expanded the synthetic customer pool from 120 to 1,600 per store with weighted sampling. The old small pool saturated after several hundred monthly orders. On the 2026-12-28 seed 42 snapshot the branch repeat range changed from 83.5–100% to 16.2–27.3%. These are simulation outcomes, not retail benchmarks.
+- December holiday peaks, changing transaction volume, the designed Tehran decline and smoothing over older windows can separate forecast and recent sales. The most recent period now competes with the three-period average, year-ago baseline and random forest on identical rolling windows. Lowest aggregate absolute error relative to total actual sales wins. No scaling or floor tied to recent sales was added.
+- Kept historic source CSV and query paths intact. Indexed both numbered folders in legacy/README.md and moved standalone historical writers to legacy/tools.
+
+## Suggested GitHub About
+
+Bilingual Persian and English retail dashboard with synthetic store data, replenishment decisions, campaign analytics and rolling forecasts.
+
+## Suggested topics
+
+retail-analytics, persian, rtl, react, typescript, python, pandas, inventory-management, forecasting, github-pages

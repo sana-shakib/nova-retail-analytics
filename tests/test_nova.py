@@ -52,7 +52,7 @@ def test_clients():
 def test_forecast():
     f = forecast([10] * 1000, 30)
     assert f["low"] == f["high"] == f["value"] == 300
-    assert f["errors"] == [0, 0, 0]
+    assert f["errors"] == [0, 0, 0, 0]
 
 
 def test_rfm():
@@ -114,3 +114,18 @@ def test_five_branch_reports(monkeypatch):
         assert len(v["actions"]) <= 7
     assert 2 <= len(report(data).splitlines()) <= 7
     assert report(data).startswith("داده نمایشی") and report(data).endswith("/#0")
+
+
+def test_recent_baseline():
+    series = [10] * 970 + [20] * 30
+    f = forecast(series, 30)
+    assert f["errors"][3] == pytest.approx(300 / 2100)
+    assert f["errors"][f["best"]] == min(f["errors"])
+
+
+def test_campaign_scenarios():
+    from pipeline.campaigns import campaigns
+    rows = campaigns(date(2026, 3, 21), 42)
+    assert len(rows) >= 20
+    assert len({(c["channel"], c["style"]) for c in rows}) == 20
+    assert {c["gross"] > sum(c[k] for k in ("sendCost","design","influencer","gifts","other")) for c in rows} == {True, False}

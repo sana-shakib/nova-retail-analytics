@@ -2,7 +2,7 @@ import { Center } from "./Center";
 import { useState } from "react";
 import { t, n, pct, exact, english, date, pages } from "./i18n";
 import { Table, Money } from "./ui";
-import { breakEven, parseAmount, growth } from "./helpers";
+import { search, breakEven, parseAmount, growth } from "./helpers";
 import type { Data, View } from "./types";
 export type Props = { data: Data; v: View };
 export function label(data: Data, s: string): string {
@@ -126,6 +126,10 @@ export function Reports({ data, v, page }: Props & { page: number }) {
     parseAmount(fixed),
     parseAmount(variable),
   );
+  const network = Object.values(data.views).filter((x) => x.period === 30);
+  const movement = [...v.products].sort(
+    (a, b) => Math.abs(b.net - b.previous) - Math.abs(a.net - a.previous),
+  )[0];
   const stores = Object.values(data.views)
     .filter((x) => x.period === v.period)
     .sort((a, b) => b.profit - a.profit);
@@ -142,7 +146,41 @@ export function Reports({ data, v, page }: Props & { page: number }) {
       ])}
     />
   );
-  const products = v.products.map((p) => [l(p.name), l(p.category), p.brand]);
+  const [category, C] = useState(""),
+    [brand, B] = useState("");
+  const options = v.products.filter(
+    (p) => !category || p.category === category,
+  );
+  const filtered = options.filter((p) => !brand || p.brand === brand);
+  const filters = (
+    <header>
+      {(
+        [
+          ["category", category, C, v.products],
+          ["brand", brand, B, options],
+        ] as const
+      ).map(([k, value, set, items]) => (
+        <label key={k}>
+          {t[k]}
+          <select
+            value={value}
+            onChange={(e) => {
+              set(e.target.value);
+              if (k === "category") B("");
+            }}
+          >
+            <option value="">{t.every}</option>
+            {[...new Set(items.map((p) => p[k]))].map((x) => (
+              <option key={x} value={x}>
+                {l(x)}
+              </option>
+            ))}
+          </select>
+        </label>
+      ))}
+    </header>
+  );
+  const products = filtered.map((p) => [l(p.name), l(p.category), p.brand]);
   const headers = [t.product, t.category, t.brand];
   switch (page) {
     case 1:
@@ -150,11 +188,18 @@ export function Reports({ data, v, page }: Props & { page: number }) {
         <>
           <Figures v={v} />
           <Trend v={v} data={data} />
+          {movement && (
+            <section>
+              {t.cause} · {l(movement.name)}{" "}
+              <Money r={movement.net - movement.previous} />
+            </section>
+          )}
           {branches}
+          {filters}
           <Table
             title={t.product}
             cols={[...headers, t.sales, t.before, t.profit]}
-            rows={v.products.map((p, i) => [
+            rows={filtered.map((p, i) => [
               ...products[i],
               p.net,
               p.previous,
@@ -166,6 +211,7 @@ export function Reports({ data, v, page }: Props & { page: number }) {
     case 2:
       return (
         <>
+          {filters}
           <Table
             title={pages[2]}
             cols={[
@@ -175,7 +221,7 @@ export function Reports({ data, v, page }: Props & { page: number }) {
               t.risk,
               t.lost,
             ]}
-            rows={v.products.map((p, i) => [
+            rows={filtered.map((p, i) => [
               ...products[i],
               ...[p.units, p.days, p.point, p.buy, p.pending, p.expiry].map(n),
               yn(p.idle),
@@ -191,7 +237,7 @@ export function Reports({ data, v, page }: Props & { page: number }) {
               t.inventory.split("/")[3],
               ...t.supply.split("/"),
             ]}
-            rows={v.products.map((p) => [
+            rows={filtered.map((p) => [
               l(p.name),
               n(p.buy),
               l(p.supplier),
@@ -249,6 +295,9 @@ export function Reports({ data, v, page }: Props & { page: number }) {
             <p>
               {t.methods.split("/")[f.best]} · {pct(f.errors[f.best])}
             </p>
+            <p>
+              {t.accuracy} · {n(f.errors[f.best] * 100)}
+            </p>
             {t.error} ({n(f.checks)})
           </section>
           <Table
@@ -269,39 +318,37 @@ export function Reports({ data, v, page }: Props & { page: number }) {
             value={q}
             onChange={(e) => Q(e.target.value)}
           />
+          {q && (
+            <strong>
+              {search(
+                q,
+                [
+                  exact(v.products.reduce((a, p) => a + p.risk, 0)),
+                  n(v.products.reduce((a, p) => a + p.buy, 0)),
+                  exact(v.net),
+                  exact(v.profit),
+                  n(v.clients.filter((c) => c.churn).length),
+                  f ? exact(f.value) : t.empty,
+                ],
+                t,
+              )}
+            </strong>
+          )}
           {[
-            t.sales,
-            t.profit,
             t.risk,
             t.order,
+            t.sales,
+            t.profit,
             t.clients.split("/")[5],
             t.forecast,
-          ]
-            .map((s, i) => [
-              s,
-              [
-                exact(v.net),
-                exact(v.profit),
-                exact(v.products.reduce((a, p) => a + p.risk, 0)),
-                n(v.products.reduce((a, p) => a + p.buy, 0)),
-                n(v.clients.filter((c) => c.churn).length),
-                f ? exact(f.value) : t.empty,
-              ][i],
-            ])
-            .filter(
-              ([s]) =>
-                !q ||
-                q
-                  .toLowerCase()
-                  .split(" ")
-                  .some((w) => w && s.toLowerCase().includes(w)),
-            )
-            .map(([s, a]) => (
-              <details key={s}>
-                <summary>{s}</summary>
-                {a}
-              </details>
-            ))}
+          ].map((s, i) => (
+            <button
+              key={s}
+              onClick={() => Q(t.faq.split("/")[i].split(" ")[0])}
+            >
+              {s}
+            </button>
+          ))}
         </section>
       );
     case 7:
@@ -322,6 +369,15 @@ export function Reports({ data, v, page }: Props & { page: number }) {
     case 8:
       return (
         <>
+          <section>
+            {t.network} ·{" "}
+            {pct(
+              growth(
+                network.reduce((s, x) => s + x.profit, 0),
+                network.reduce((s, x) => s + x.previousProfit, 0),
+              ),
+            )}
+          </section>
           {branches}
           <section>
             <h2>{t.even}</h2>

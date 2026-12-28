@@ -17,7 +17,8 @@ def generate(end: date, seed=42):
             "برای مقایسه دوره‌ها باید از افتتاح همه شعب حداقل ۱۸۰ روز گذشته باشد."
         )
     count = len(branches)
-    customer_count = 120 * count
+    pool = 1600  # occasional shoppers and a smaller group of frequent buyers
+    customer_count = pool * count
     featured = next(p["id"] for p in products if p["category"] == "مراقبت پوست")
     customers = [
         dict(
@@ -117,7 +118,7 @@ def generate(end: date, seed=42):
                 rate *= 0.55
             for _ in range(round(rate * r.uniform(0.65, 1.35))):
                 oid = len(orders)
-                customer = j + count * int(120 * r.random() ** 1.5)
+                customer = j + count * int(pool * r.random() ** 2)
                 total = 0
                 for i in r.sample(
                     range(len(products) - int(age < 100)), r.choice([1, 2, 2, 3])

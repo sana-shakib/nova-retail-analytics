@@ -1,6 +1,7 @@
+import fa from "./fa.json" with { type: "json" };
 export const n = (v: number) =>
   v.toLocaleString("fa-IR", { maximumFractionDigits: 1 });
-export const money = (v: number) => n(v / 10) + " تومان";
+export const money = (v: number) => n(v / 10) + " " + fa.currency;
 export function csv(rows: string[][]) {
   return (
     "\uFEFF" +
@@ -19,28 +20,12 @@ export function csv(rows: string[][]) {
       .join("\r\n")
   );
 }
-export const pages = [
-  "امروز",
-  "فروش و سود",
-  "انبار",
-  "مشتریان",
-  "کمپین‌ها",
-  "پیش‌بینی",
-  "دستیار",
-  "راهنما",
-  "توسعه شعب",
-];
-export function search(q: string, answers: string[]) {
-  const terms = [
-    "انقضا تاریخ فاسد",
-    "کمبود سفارش اتمام تمام",
-    "فروش درآمد",
-    "سود",
-    "مشتری ریزش",
-    "پیش بینی آینده",
-  ];
-  const i = terms.findIndex((t) => t.split(" ").some((w) => q.includes(w)));
-  return answers[i] ?? "پرسش را با واژه‌هایی مثل فروش، سود یا انقضا بنویسید.";
+export function search(q: string, answers: string[], lang = fa) {
+  const terms = lang.faq.split("/");
+  const i = terms.findIndex((t) =>
+    t.split(" ").some((w) => q.toLowerCase().includes(w)),
+  );
+  return answers[i] ?? lang.retry;
 }
 
 export function growth(value: number, before: number) {

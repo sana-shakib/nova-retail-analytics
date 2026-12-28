@@ -371,3 +371,66 @@ label {
     grid-template-columns: 1fr;
   }
 }
+.brief {
+  background: var(--tint);
+  padding: 14px 20px;
+  gap: 4px;
+  font-size: 0.92em;
+}
+progress {
+  accent-color: var(--good);
+  max-width: 100%;
+}
+@page {
+  size: A4;
+  margin: 16mm;
+}
+@media print {
+  aside,
+  main > header,
+  footer,
+  .monthly ~ section,
+  .monthly header button:not(.money),
+  .monthly input,
+  .monthly small {
+    display: none !important;
+  }
+  .app,
+  .monthly,
+  .brief,
+  main {
+    display: block;
+    background: var(--paper-white);
+    color: var(--night);
+    padding: 0;
+  }
+  .monthly > * {
+    margin: 16px 0;
+  }
+  .monthly {
+    break-inside: avoid;
+  }
+}
+nav a {
+  flex: none;
+}
+@media (max-width: 850px) {
+  nav {
+    scrollbar-width: thin;
+  }
+  .bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+  }
+  .bar small {
+    grid-column: span 2;
+    text-align: end;
+  }
+  .bar button[dir] {
+    grid-row: 3;
+    grid-column: span 3;
+  }
+  .bar select {
+    width: 100%;
+  }
+}

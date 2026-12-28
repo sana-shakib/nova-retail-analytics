@@ -1,3 +1,4 @@
+import { Brief, Manager, Tour } from "./Manager";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/estedad";
@@ -9,6 +10,10 @@ import { Figures, Reports, Trend, label, type Props } from "./analytics";
 import { Money, Icon } from "./ui";
 import type { Data } from "./types";
 function Actions({ v, data }: Props) {
+  const [filter, filterBy] = useState("");
+  const actions = v.actions.filter(
+    (a) => !filter || label(data, a.kind) === filter,
+  );
   const [all, show] = useState(false),
     [states, S] = useState<Record<string, number>>(() => {
       try {
@@ -22,14 +27,32 @@ function Actions({ v, data }: Props) {
       <header>
         <h2>{t.priorities}</h2>
         {v.actions.length > 3 && (
-          <button onClick={() => show(!all)}>
+          <button
+            onClick={() => {
+              filterBy("");
+              show(!all);
+            }}
+          >
             {all ? t.less : t.all + " (" + n(v.actions.length) + ")"}
           </button>
         )}
       </header>
+      {all && (
+        <header>
+          {["", t.shortage, t.expiry].map((x) => (
+            <button
+              key={x}
+              aria-pressed={x === filter}
+              onClick={() => filterBy(x)}
+            >
+              {x || t.every}
+            </button>
+          ))}
+        </header>
+      )}
       <div className="cards">
-        {v.actions.slice(0, all ? undefined : 3).map((a, i) => {
-          const low = a.kind === "کمبود",
+        {actions.slice(0, all ? undefined : 3).map((a, i) => {
+          const low = data.en[a.kind] === "Shortage",
             id = [data.end, v.store, a.name, a.kind].join("/"),
             state = states[id];
           function update(value: number) {
@@ -80,10 +103,18 @@ function route() {
   const p = Number(location.hash.slice(1));
   return pages[p] ? p : 0;
 }
+function initial(key: string, allowed: number[], fallback: number) {
+  try {
+    const x = Number(sessionStorage.getItem(key));
+    return allowed.includes(x) ? x : fallback;
+  } catch {
+    return fallback;
+  }
+}
 function App({ data }: { data: Data }) {
   const [page, P] = useState(route),
-    [store, B] = useState(0),
-    [period, H] = useState(30),
+    [store, B] = useState(initial("nova-store", [0, 1, 2, 3, 4], 0)),
+    [period, H] = useState(initial("nova-period", [7, 30, 90], 30)),
     [dark, D] = useState(read("theme") === "dark"),
     [step, G] = useState(read("seen") ? -1 : 0);
   const v = data.views[store + "-" + period],
@@ -118,7 +149,7 @@ function App({ data }: { data: Data }) {
               key={s}
               aria-current={page === i ? "page" : undefined}
             >
-              <Icon i={i === 8 ? 10 : i} />
+              <Icon i={i === 8 ? 10 : i === 9 ? 23 : i} />
               {s}
             </a>
           ))}
@@ -143,7 +174,8 @@ function App({ data }: { data: Data }) {
           </select>
           <select
             aria-label={t.period}
-            value={period}
+            value={page === 9 ? 30 : period}
+            disabled={page === 9}
             onChange={(e) => H(+e.target.value)}
           >
             {[7, 30, 90].map((x) => (
@@ -155,10 +187,14 @@ function App({ data }: { data: Data }) {
           <button
             dir="ltr"
             onClick={() => {
+              try {
+                sessionStorage.setItem("nova-store", String(store));
+                sessionStorage.setItem("nova-period", String(period));
+              } catch {}
               if (save("language", english ? "fa" : "en")) location.reload();
             }}
           >
-            FA / EN
+            {t.language}
           </button>
           <button
             aria-label={t.dark}
@@ -184,14 +220,18 @@ function App({ data }: { data: Data }) {
         )}
         <header>
           <h1>{pages[page]}</h1>
+          <Tour />
         </header>
         <article key={[page, store, period].join("-")}>
           {page === 0 ? (
             <>
               <Figures v={v} />
+              <Brief {...props} />
               <Actions {...props} />
               <Trend {...props} />
             </>
+          ) : page === 9 ? (
+            <Manager data={data} v={data.views[store + "-30"]} />
           ) : (
             <Reports {...props} page={page} />
           )}

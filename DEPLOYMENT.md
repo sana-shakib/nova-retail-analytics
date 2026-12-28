@@ -1,23 +1,3 @@
-# Nova Retail Analytics — Deployment
+# NOVA V3 deployment
 
-## Local
-```bash
-python -m venv .venv
-# Windows PowerShell:
-.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-streamlit run legacy/dashboard/app.py
-```
-
-## Streamlit Community Cloud
-1. Push the repository to GitHub.
-2. In Streamlit Community Cloud, create an app from the repository.
-3. Set the entrypoint to `legacy/dashboard/app.py`.
-4. Use Python 3.12 for the deployment environment.
-5. No PostgreSQL connection is required for the current dashboard runtime: the dashboard reads the bundled CSV data under `03_Data_Generation/`.
-6. If PostgreSQL is later enabled for the deployed app, store credentials in Streamlit Secrets rather than committing `.env`.
-
-## Important
-- Never commit `.env`.
-- The current forecasting implementation has intentionally not been changed.
-- Forecast documentation should be reconciled with the metrics produced by the current evaluation code before publishing portfolio claims.
+Select GitHub Actions under repository Settings → Pages. The Nova workflow builds and tests the project on pull requests. Only main publishes. For a local preview follow [README](README.md). For optional notifications use [the bot guide](docs/bot.md). The separate [Streamlit notes](legacy/DEPLOYMENT.md) apply only to the historic dashboard.

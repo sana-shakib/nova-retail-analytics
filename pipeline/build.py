@@ -8,6 +8,7 @@ from pathlib import Path
 import pandas as pd
 
 from .campaigns import campaigns
+from .finance import FIELDS, after_tax
 from .catalog import POLICY
 from .data import generate
 from .metrics import basket, forecast, sale, stock
@@ -70,6 +71,11 @@ def build(end, seed=42):
             .reindex(range((end - b["opened"]).days, -1, -1), fill_value=0)
             .tolist()
         )
+        expenses = [row for row in data["expenses"] if row["branch"] == j]
+        earnings = []
+        for gross, row in zip(profit_daily, expenses, strict=True):
+            net_profit, row["tax"] = after_tax(gross, row)
+            earnings.append(net_profit)
         exposed = {
             x["customer"] for x in data["campaign_exposures"] if x["campaign"] == j
         }
@@ -161,6 +167,11 @@ def build(end, seed=42):
                 previous=int(prev.net.sum()),
                 profit=int(cur.profit.sum()),
                 previousProfit=sum(profit_daily[-2 * h : -h]),
+                netProfit=sum(earnings[-h:]),
+                previousNetProfit=sum(earnings[-2*h:-h]) if len(earnings)>=2*h else None,
+                netProfitTrend=earnings[-h:],
+                previousNetProfitTrend=earnings[-2*h:-h] if len(earnings)>=2*h else [],
+                expenses={k: sum(row[k] for row in expenses[-h:]) for k in FIELDS},
                 profitTrend=profit_daily[-h:],
                 previousProfitTrend=profit_daily[-2 * h : -h],
                 previousTrend=daily[-2 * h : -h],

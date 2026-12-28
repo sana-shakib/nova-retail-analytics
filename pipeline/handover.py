@@ -95,6 +95,19 @@ CREATE VIEW line_results AS
  (l.price-l.cost)*l.qty-l.discount-coalesce(r.amount,0) AS profit_rial
  FROM orders o JOIN order_lines l ON o.id=l."order"
  LEFT JOIN returns r ON r."order"=l."order" AND r.product=l.product;
+CREATE TABLE expenses(branch INTEGER REFERENCES branches, date TEXT,
+ rent INTEGER NOT NULL, payroll INTEGER NOT NULL, operations INTEGER NOT NULL,
+ interest INTEGER NOT NULL, marketing INTEGER NOT NULL, PRIMARY KEY(branch,date));
+CREATE VIEW daily_income AS
+ WITH gross AS (
+   SELECT branch,date,sum(net_rial) sales,sum(profit_rial) profit
+   FROM line_results GROUP BY branch,date
+ ), statement AS (
+   SELECT e.*,coalesce(g.sales,0) net,coalesce(g.profit,0) profit,
+          coalesce(g.profit,0)-rent-payroll-operations-interest-marketing pretax
+   FROM expenses e LEFT JOIN gross g USING(branch,date)
+ )
+ SELECT *,max(0,pretax)/5 tax,pretax-max(0,pretax)/5 net_profit FROM statement;
 CREATE INDEX orders_time ON orders(branch,date);
 """
 
@@ -112,7 +125,7 @@ def results(db, snapshot):
                 **tag,
                 **{
                     k: v[k]
-                    for k in ("net", "previous", "profit", "previousProfit", "repeat")
+                    for k in ("net", "previous", "profit", "previousProfit", "netProfit", "previousNetProfit", "repeat")
                 },
             }
         )
@@ -163,11 +176,10 @@ def results(db, snapshot):
         if rows:
             pd.DataFrame(rows).to_sql(name, db, index=False)
     # Recalculate every branch/period from the line ledger, independently of pandas.
-    db.execute("""CREATE TEMP TABLE daily AS SELECT branch,date,sum(net_rial) net,
-                  sum(profit_rial) profit FROM line_results GROUP BY branch,date""")
+    db.execute("CREATE TEMP TABLE daily AS SELECT * FROM daily_income")
     for item in summaries:
         totals = db.execute(
-            """SELECT sum(net),sum(profit) FROM daily
+            """SELECT sum(net),sum(profit),sum(net_profit),count(*) FROM daily
             WHERE branch=? AND date>date(?,?) AND date<=?""",
             (
                 item["store"],
@@ -176,7 +188,7 @@ def results(db, snapshot):
                 snapshot["end"],
             ),
         ).fetchone()
-        if totals != (item["net"], item["profit"]):
+        if totals != (item["net"], item["profit"], item["netProfit"], item["days_in_period"]):
             raise ValueError(
                 f"Inconsistent snapshot for {item['branch']}, check date and seed"
             )
@@ -201,6 +213,7 @@ def demo(folder, snapshot, seed):
             "purchase_orders",
             "campaigns",
             "campaign_exposures",
+            "expenses",
         ):
             rows = data[name]
             if not rows:

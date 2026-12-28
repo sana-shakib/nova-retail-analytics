@@ -634,3 +634,22 @@ article > section header > button {
     flex-wrap: wrap;
   }
 }
+.series {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.series::before {
+  content: "";
+  width: 22px;
+  border-top: 3px solid var(--accent);
+}
+.series.prior::before {
+  border-top: 2px dashed var(--muted);
+}
+.bridge dl div:last-child {
+  color: var(--ink);
+  background: var(--tint);
+  padding: 6px;
+  border-radius: 10px;
+}

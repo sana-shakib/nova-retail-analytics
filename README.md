@@ -23,6 +23,8 @@ GitHub Actions runs Qwen2.5 1.5B Instruct on the runner to rank a constrained li
 
 ## Reading the numbers
 
+The live dashboard compares gross and net profit. Net profit deducts simulated rent, payroll, operating expenses, interest, booked marketing and a daily illustrative tax of 20% on positive pretax earnings. See the expenses table and daily_income view in 03_demo.sqlite. The original v3.0.0 downloads predate this change.
+
 Gross sales less discounts and refunds give net sales. Subtract cost of goods sold to get gross profit. Expand the row under the cards to see exact amounts.
 
 - The rule-based brief follows branch and period. Manager tools show how much volume must grow to preserve gross profit under an additional discount.

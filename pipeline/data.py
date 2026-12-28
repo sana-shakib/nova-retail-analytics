@@ -5,6 +5,7 @@ import random
 from datetime import date
 from datetime import timedelta as D
 
+from .finance import daily_costs
 from .catalog import POLICY, catalogue, stores
 
 
@@ -37,6 +38,7 @@ def generate(end: date, seed=42):
     feedback = []
     inventory_lots = []
     purchase_orders = []
+    expenses = []
     campaigns = []
     campaign_exposures = []
     for b in branches:
@@ -95,6 +97,7 @@ def generate(end: date, seed=42):
                 name="هفته مراقبت پوست",
             )
         )
+        expenses.extend(daily_costs(b, end, campaigns[-1]))
         campaign_exposures.extend(
             dict(campaign=j, customer=c, date=end - D(6))
             for c in range(j, customer_count, 2 * count)

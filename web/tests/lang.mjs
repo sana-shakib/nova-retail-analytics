@@ -19,7 +19,10 @@ test("real locale switches direction, amounts and calendars", async () => {
     assert.equal(document.documentElement.lang, lang);
     assert.match(date("2026-04-04"), rtl ? /۱۴۰۵/ : /2026/);
     assert.equal(exact(500), rtl ? "۵۰ تومان" : "50 Toman");
-    assert.equal(new Set([t.sales, t.grossSales, t.profit]).size, 3);
+    assert.equal(
+      new Set([t.sales, t.grossSales, t.profit, t.netProfit]).size,
+      4,
+    );
     assert.equal(t.focus.split("/").length, 8);
   }
 });

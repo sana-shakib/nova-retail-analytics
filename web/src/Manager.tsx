@@ -64,6 +64,9 @@ export function Manager({ data, v }: Props) {
             {t.profit} <Money r={v.profit} />
           </span>
           <span>
+            {t.netProfit} <Money r={v.netProfit} />
+          </span>
+          <span>
             {t.repeat} {pct(v.repeat)}
           </span>
         </header>

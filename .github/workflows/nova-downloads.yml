@@ -1,0 +1,74 @@
+name: Verified NOVA v3 downloads
+on:
+  push:
+    branches: [nova-downloads-v3]
+    paths: ['.github/workflows/nova-downloads.yml']
+permissions: {}
+env:
+  GH_REPO: sana-shakib/nova-retail-analytics
+  TAG: v3.0.0
+  REV: abc60b5971153f1d9edbc274ef17a4c19d22ecf9
+jobs:
+  publish:
+    if: github.repository == 'sana-shakib/nova-retail-analytics'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Fetch pinned handover built on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$REV"
+          test "$(gh api "repos/$GH_REPO/actions/runs/52371200806" --jq .head_sha)" = "$REV"
+          gh api "repos/$GH_REPO/actions/artifacts/18081907620/zip" > handover.zip
+          echo "6984d74cc72227d155b9c8d505c729c0858c0c6518831d85fa7c3f3e6535ae02  handover.zip" | sha256sum -c
+      - name: Verify and package without executing the payload
+        run: |
+          set -euo pipefail
+          mkdir assets
+          unzip -q handover.zip -d bundle
+          cd bundle
+          sha256sum --quiet -c SHA256SUMS.txt
+          grep -q 'grossSales' NOVA.html
+          grep -q 'lastCheck' 03_dashboard/data.json
+          test -s 04_source/LICENSE
+          cp NOVA.html ../assets/
+          (cd 04_source && zip -q -r ../../assets/NOVA-v3.0.0-code.zip .)
+          cat >OPEN-FIRST.txt <<'END'
+          نوا ۳٫۰٫۰
+          پس از استخراج کامل، NOVA.html را در مرورگر باز کنید.
+          برای دیدن گزارش داده، START.html را باز کنید.
+          کدها و راهنما در 04_source هستند. برای بازسازی از README.fa.md شروع کنید.
+          END
+          cat >orders-sample.csv <<'END'
+          date,invoice_id,buyer_id,product,units,gross_toman,discount_toman,refund_toman,cost_toman
+          2026-03-01,101,A1,Serum,2,1000000,100000,0,700000
+          2026-03-15,102,A1,Cream,2,800000,0,400000,280000
+          END
+          sha256sum OPEN-FIRST.txt orders-sample.csv >>SHA256SUMS.txt
+          zip -q -r ../assets/NOVA-v3.0.0-full.zip .
+          cd ../assets
+          unzip -tq NOVA-v3.0.0-full.zip
+          unzip -tq NOVA-v3.0.0-code.zip
+          sha256sum *.zip NOVA.html > NOVA-v3.0.0-SHA256.txt
+      - name: Publish only to the requested draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/releases/501380915" | jq -e '.draft and .tag_name == "v3.0.0"'
+          gh release upload "$TAG" assets/*
+          gh release edit "$TAG" --draft=false --latest
+      - name: Verify public downloads
+        run: |
+          set -euo pipefail
+          mkdir check && cd check
+          url="https://github.com/$GH_REPO/releases/download/$TAG"
+          for file in ../assets/*; do
+            curl -fsSL --retry 5 --retry-all-errors --retry-delay 4 "$url/${file##*/}" -o "${file##*/}"
+          done
+          cmp NOVA-v3.0.0-SHA256.txt ../assets/NOVA-v3.0.0-SHA256.txt
+          sha256sum -c NOVA-v3.0.0-SHA256.txt

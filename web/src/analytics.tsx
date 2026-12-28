@@ -1,3 +1,4 @@
+import { Center } from "./Center";
 import { useState } from "react";
 import { t, n, pct, exact, english, date, pages } from "./i18n";
 import { Table, Money } from "./ui";
@@ -233,13 +234,7 @@ export function Reports({ data, v, page }: Props & { page: number }) {
         </>
       );
     case 4:
-      return (
-        <Table
-          title={pages[4]}
-          cols={[pages[4], t.cost, t.linked]}
-          rows={[[l(v.campaign.name), v.campaign.cost, v.campaign.sales]]}
-        />
-      );
+      return <Center data={data} v={v} />;
     case 5:
       return f ? (
         <>

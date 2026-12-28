@@ -1,5 +1,6 @@
 :root {
-  --paper-white: #fff; --plum: #3a1f3d;
+  --paper-white: #fff;
+  --plum: #3a1f3d;
   --accent: #7c5cff;
   --bg: #f8f7fb;
   --ink: #1c1622;
@@ -343,5 +344,30 @@ label {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+}
+.formgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 12px;
+  margin-block: 16px;
+}
+.comparison {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  grid-template-columns: minmax(240px, 30%) minmax(0, 1fr);
+}
+.app svg.barChart {
+  width: 100%;
+  height: 10px;
+  display: block;
+}
+[dir="rtl"] .barChart {
+  transform: scaleX(-1);
+}
+@media (max-width: 850px) {
+  .comparison {
+    grid-template-columns: 1fr;
   }
 }

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from .campaigns import campaigns
 from .catalog import POLICY
 from .data import generate
 from .metrics import basket, customer, forecast, repeat, sale, segment, stock
@@ -216,6 +217,7 @@ def build(end, seed=42):
             chosen[-1] = next(x for x in actions if x["kind"] != chosen[0]["kind"])
         r["actions"] = chosen
     return dict(
+        campaigns=campaigns(end, seed),
         en=json.loads(Path(__file__).with_name("en.json").read_text(encoding="utf-8")),
         end=end, generated=datetime.now(UTC).isoformat(), views=result, policy=POLICY
     )

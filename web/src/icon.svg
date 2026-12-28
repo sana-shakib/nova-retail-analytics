@@ -1,10 +1,1 @@
-<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NOVA">
-  <defs>
-    <linearGradient id="blue" x1="0" x2="1" y1="1" y2="0">
-      <stop stop-color="#1135d5"/><stop offset="1" stop-color="#427dff"/>
-    </linearGradient>
-  </defs>
-  <rect x="1" y="1" width="46" height="46" rx="14" fill="url(#blue)"/>
-  <path d="M8 35 15 14Q16 11 19 11H22L29 25L33 13H40L33 34Q32 37 29 37H26L19 23L15 35Z" fill="white"/>
-  <path d="M34 4Q35 11 42 12Q35 13 34 20Q33 13 26 12Q33 11 34 4Z" fill="#c2ff42" stroke="#396aff" stroke-width="1.2"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="151 0 60 60"><style>:root{--plum:#3A1F3D;color:var(--plum)}@media(prefers-color-scheme:dark){:root{--ink:#F8F7FB;color:var(--ink)}}</style><g><path d="M159 54L181 6 203 54" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linejoin="round"/><path fill="currentColor" d="M181 31q1 8 9 9q-8 1 -9 9q-1 -8 -9 -9q8 -1 9 -9"/></g></svg>

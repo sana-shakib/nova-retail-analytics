@@ -67,6 +67,7 @@ export type View = {
   }[];
 };
 export type Data = {
+  en: Record<string, string>;
   end: string;
   policy: {
     leadDays: number;

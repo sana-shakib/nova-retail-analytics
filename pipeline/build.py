@@ -216,6 +216,7 @@ def build(end, seed=42):
             chosen[-1] = next(x for x in actions if x["kind"] != chosen[0]["kind"])
         r["actions"] = chosen
     return dict(
+        en=json.loads(Path(__file__).with_name("en.json").read_text(encoding="utf-8")),
         end=end, generated=datetime.now(UTC).isoformat(), views=result, policy=POLICY
     )
 

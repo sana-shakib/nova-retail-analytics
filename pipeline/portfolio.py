@@ -182,7 +182,7 @@ def demo_report(db, snapshot):
 
 def render(base, snapshot):
     root = Path(__file__).resolve().parents[1]
-    font = next((root / "web/dist/assets").glob("vazirmatn-arabic*.woff2"))
+    font = next((root / "web/dist/assets").glob("estedad-arabic*.woff2"))
     template = Template((root / "pipeline/report.html").read_text(encoding="utf-8"))
     with (
         closing(sqlite3.connect(base / "01_original/01_raw.sqlite")) as raw,
